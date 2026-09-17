@@ -1,23 +1,23 @@
-﻿namespace Roadrunner;
+﻿namespace Roadrunner; //organizational name for code prevents naming conflicts
 
-public partial class MainPage : ContentPage
+public partial class MainPage : ContentPage //partial means part is coming from somewehre else (XAML in this case) contents page means MainPage inherits from MAUI's ContentPage, which gives it all the normal abilities of an app screen.
 {
-	int count = 0;
+	
 
-	public MainPage()
+	public MainPage() //constructor
 	{
-		InitializeComponent();
+		InitializeComponent();//load everything defined in mainpage.xaml
 	}
 
-	private void OnCounterClicked(object? sender, EventArgs e)
-	{
-		count++;
-
-		if (count == 1)
-			CounterBtn.Text = $"Clicked {count} time";
-		else
-			CounterBtn.Text = $"Clicked {count} times";
-
-		SemanticScreenReader.Announce(CounterBtn.Text);
-	}
+			private void OnCurrentLocationClicked(object? sender, EventArgs e)
+{
+    //placeholder so we can run the app
 }
+
+private void OnEnterAddressClicked(object? sender, EventArgs e)
+{
+    //placeholder so we can run the app
+}
+	
+}
+//our button will be a create route button 
