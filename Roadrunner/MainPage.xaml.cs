@@ -10,14 +10,36 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 	}
 
 			private void OnCurrentLocationClicked(object? sender, EventArgs e)
-{
-    //placeholder so we can run the app
-}
+			{
+				CurrentLocationBox.IsVisible = true;
+				AddressInputBox.IsVisible= false;
+				
+				CurrentLocationBtn.BackgroundColor = Color.FromArgb("#2E5E3A");
+				CurrentLocationBtn.TextColor= Colors.White; 
+				CurrentLocationBtn.BorderColor = Color.FromArgb("#2E5E3A");
+			
+				
+				EnterAddressBtn.BackgroundColor = Colors.White;
+				EnterAddressBtn.TextColor = Color.FromArgb("#2E5E3A");
+				EnterAddressBtn.BorderColor = Color.FromArgb("#2E5E3A");
+			
+			}
 
-private void OnEnterAddressClicked(object? sender, EventArgs e)
-{
-    //placeholder so we can run the app
-}
+			private void OnEnterAddressClicked(object? sender, EventArgs e)
+			{
+    			AddressInputBox.IsVisible = true;
+				CurrentLocationBox.IsVisible = false; 
+
+				CurrentLocationBtn.BackgroundColor = Colors.White;
+				CurrentLocationBtn.TextColor= Color.FromArgb("#2E5E3A"); 
+				CurrentLocationBtn.BorderColor = Color.FromArgb("#2E5E3A");
+		
+				
+				EnterAddressBtn.BackgroundColor = Color.FromArgb("#2E5E3A");
+				EnterAddressBtn.TextColor = Colors.White;
+				EnterAddressBtn.BorderColor = Color.FromArgb("#2E5E3A");
+				
+			}
 	
 }
 //our button will be a create route button 
