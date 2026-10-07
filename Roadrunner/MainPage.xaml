@@ -1,381 +1,512 @@
-﻿<?xml version="1.0" encoding="utf-8" ?> <!--tells computer what kind of text doc its reading-->
-<!--content page is onee page /screen of app-->
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<!--tells computer what kind of text doc its reading-->
+<!--content page is one page /screen of app-->
+
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="Roadrunner.MainPage"> <!--connects visual page to c# pages next to it MainPage.xaml
-MainPage.xaml.cs -->
-<!--this says if content gets too tall for phone screen let them scroll-->
-    <ScrollView> <!-- vertical stack layout means put everything inside one underneath the other instead of side by side-->
-        <VerticalStackLayout   
-            Padding="30,0">
-<!--Roadrunner app name title-->
+             x:Class="Roadrunner.MainPage"
+             BackgroundColor="#F7F9F8">
+
+    <!--this says if content gets too tall for phone screen let them scroll-->
+    <ScrollView>
+
+        <VerticalStackLayout Padding="30,0">
+
+            <!--Roadrunner app name title-->
             <Label
                 Text="Roadrunner"
                 FontFamily="OpenSansSemibold"
-                FontSize="26" 
+                FontSize="26"
                 FontAttributes="Bold"
-                TextColor="#2E5E3A"
+                TextColor="#174F52"
                 Margin="0,20,0,0"/>
-<!--plan lesson!-->
+                <!--BACK TO HOME-->
+            <Button
+                x:Name="BackToHomeBtn"
+                Text="←"
+                Clicked="OnBackToHome"
+                FontSize="24"
+                BackgroundColor="Transparent"
+                TextColor="#256B6B"
+                HorizontalOptions="Start"
+                WidthRequest="50"/>
+
+            <!--plan lesson-->
             <Label
                 Text="Plan Lesson"
                 FontFamily="OpenSansSemibold"
                 FontSize="34"
-                TextColor="Black" 
+                TextColor="#253333"
                 Margin="0,10,0,0"/>
-<!--Lets map out your driving session -->
+
+            <!--Lets map out your driving session-->
             <Label
                 Text="Let's map out your driving session"
                 FontFamily="OpenSansSemibold"
                 FontSize="18"
-                TextColor="Black" 
+                TextColor="#253333"
                 Margin="0,5,0,0"/>
-<!--starting route-->
+
+
+            <!--STARTING LOCATION-->
             <Label
                 Text="STARTING LOCATION"
                 FontFamily="OpenSansSemibold"
-                FontSize="12"
-                TextColor="#2E5E3A"
+                FontSize="14"
+                TextColor="#256B6B"
                 Margin="0,10,0,0"/>
-<!--use current location/ enter starting location two buttons-->
-<!--need methods for buttons-->
-                <Grid 
-                    ColumnDefinitions="*,*"
-                    ColumnSpacing="10"
+
+            <Grid
+                ColumnDefinitions="*,*"
+                ColumnSpacing="10"
+                Margin="0,3,0,0">
+
+                <Button
+                    Grid.Column="0"
+                    x:Name="CurrentLocationBtn"
+                    Text="Current Location"
+                    FontSize="14"
+                    Clicked="OnCurrentLocationClicked"
+                    BackgroundColor="#256B6B"
+                    TextColor="White"
+                    BorderColor="#256B6B"
+                    CornerRadius="10"
+                    BorderWidth="1"/>
+
+                <Button
+                    Grid.Column="1"
+                    x:Name="EnterAddressBtn"
+                    Text="Enter Address"
+                    FontSize="14"
+                    Clicked="OnEnterAddressClicked"
+                    BackgroundColor="White"
+                    TextColor="#256B6B"
+                    BorderColor="#256B6B"
+                    CornerRadius="10"
+                    BorderWidth="1"/>
+
+            </Grid>
+
+            <!--current location box-->
+            <Border
+                x:Name="CurrentLocationBox"
+                Stroke="#B8C9C7"
+                StrokeThickness="1"
+                Padding="10,5">
+
+                <Grid
+                    ColumnDefinitions="Auto,*"
+                    ColumnSpacing="3"
                     Margin="0,3,0,0">
-                     
-                    <Button 
+
+                    <!--NEED TO CHANGE TO A REAL IMAGE NOT THE AIRPLANE THING-->
+                    <Image
                         Grid.Column="0"
-                        x:Name="CurrentLocationBtn"
-                        Text="Current Location"
-                        FontSize="12"
-                        Clicked="OnCurrentLocationClicked"
-                        BackgroundColor="#2E5E3A"
-                        TextColor="White"
-                        BorderColor="#2E5E3A"
-                        CornerRadius="10"
-                        BorderWidth="1"/>
-                    <Button 
+                        Source="dotnet_bot.png"
+                        HeightRequest="20"
+                        WidthRequest="20"
+                        Aspect="AspectFit"/>
+
+                    <Label
                         Grid.Column="1"
-                        x:Name="EnterAddressBtn"
-                        Text="Enter Address" 
-                        FontSize="12"
-                        Clicked="OnEnterAddressClicked"
-                        BackgroundColor="White"
-                        TextColor="#2E5E3A"
-                        BorderColor="#2E5E3A"
-                        CornerRadius="10"
-                        BorderWidth="1"/>
+                        x:Name="CurrentLocationDisplay"
+                        Text="Using Current Location"
+                        FontFamily="OpenSansSemibold"
+                        FontSize="14"
+                        TextColor="#253333"/>
 
                 </Grid>
-                <!--currentlocationbox-->
-                <Border
-                    x:Name="CurrentLocationBox"
-                    Stroke="Gray"
-                    StrokeThickness="1"
-                    Padding="10,5">
-                    <Grid 
-                        ColumnDefinitions="Auto,*"
-                        ColumnSpacing="3"
-                        Margin="0,3,0,0">
-                       <!--NEED TO CHANGE TO A REAL IMAGE NOT THE AIRPLANE THING-->
-                        <Image
-                            Grid.Column="0"
-                            Source="dotnet_bot.png"
-                            HeightRequest="20"
-                            WidthRequest="20"
-                            Aspect="AspectFit"/>
-                         <Label
-                            Grid.Column="1"
-                            x:Name="CurrentLocationDisplay"
-                            Text="Using Current Location"
-                            FontFamily="OpenSansSemibold"
-                            FontSize="12"
-                            TextColor="Gray" />
-                    </Grid>
-                    
+
+            </Border>
+
+            <!--starting address input box-->
+            <Border
+                IsVisible="False"
+                x:Name="AddressInputBox"
+                Stroke="#B8C9C7"
+                StrokeThickness="1"
+                Padding="10,5">
+
+                <Entry
+                    x:Name="AddressInput"
+                    Placeholder="Enter Starting Address"/>
+
+            </Border>
 
 
-                </Border>
-                <!--THIS IS ADDRESSINPUTBOX-->
-                <Border
-                    IsVisible="False"
-                    x:Name="AddressInputBox"
-                    Stroke="Gray"
-                    StrokeThickness="1"
-                    Padding="10,5">
-                    <Entry
-                        x:Name="AddressInput"
-                        Placeholder="Enter Starting Address"/>
-                </Border>
-            <!--drop off location section-->
+            <!--DROP OFF LOCATION-->
             <Label
                 Text="DROP-OFF LOCATION"
                 FontFamily="OpenSansSemibold"
-                FontSize="12"
-                TextColor="#2E5E3A"
+                FontSize="14"
+                TextColor="#256B6B"
                 Margin="0,15,0,0"/>
 
-<!--choose whether drop off is the same as starting location or a different address-->
-<!--METHOD NEEDED-->
-                <Grid
-                    ColumnDefinitions="*,*"
-                    ColumnSpacing="10"
-                    Margin="0,3,0,0">
+            <Grid
+                ColumnDefinitions="*,*"
+                ColumnSpacing="10"
+                Margin="0,3,0,0">
 
-                    <Button
-                        Grid.Column="0"
-                        Text="Same as Start"
-                        FontSize="12"
-                        BackgroundColor="#2E5E3A"
-                        TextColor="White"
-                        BorderColor="#2E5E3A"
-                        CornerRadius="10"
-                        BorderWidth="1"/>
+                <Button
+                    Grid.Column="0"
+                    x:Name="SameStartBtn"
+                    Clicked="OnSameStartClicked"
+                    Text="Same as Start"
+                    FontSize="14"
+                    BackgroundColor="#256B6B"
+                    TextColor="White"
+                    BorderColor="#256B6B"
+                    CornerRadius="10"
+                    BorderWidth="1"/>
 
-                    <Button
-                        Grid.Column="1"
-                        Text="Enter Address"
-                        FontSize="12"
-                        BackgroundColor="White"
-                        TextColor="#2E5E3A"
-                        BorderColor="#2E5E3A"
-                        CornerRadius="10"
-                        BorderWidth="1"/>
+                <Button
+                    Grid.Column="1"
+                    x:Name="EnterAddress2Btn"
+                    Clicked="OnEnterAddress2Clicked"
+                    Text="Enter Address"
+                    FontSize="14"
+                    BackgroundColor="White"
+                    TextColor="#256B6B"
+                    BorderColor="#256B6B"
+                    CornerRadius="10"
+                    BorderWidth="1"/>
 
-                </Grid>
+            </Grid>
 
-        <!--shows that drop off will use the same location as the starting location-->
-                <Border
-                    Stroke="Gray"
-                    StrokeThickness="1"
-                    Padding="10,5">
+            <!--same as starting location box-->
+            <Border
+                Stroke="#B8C9C7"
+                StrokeThickness="1"
+                Padding="10,5"
+                x:Name="SameStartBox">
 
-                        <Label
-                            Text="Same as Starting Location"
-                            FontFamily="OpenSansSemibold"
-                            FontSize="12"
-                            TextColor="Gray"/>
+                <Label
+                    Text="Same as Starting Location"
+                    FontFamily="OpenSansSemibold"
+                    FontSize="14"
+                    TextColor="#253333"/>
 
-                </Border>
+            </Border>
 
-<!--address box for a different drop off location-->
-<!--starts hidden because same as start is selected by default-->
-                <Border
-                    IsVisible="False"
-                    Stroke="Gray"
-                    StrokeThickness="1"
-                    Padding="10,5">
+            <!--different drop off address-->
+            <Border
+                IsVisible="False"
+                x:Name="EnterAddress2Box"
+                Stroke="#B8C9C7"
+                StrokeThickness="1"
+                Padding="10,5">
 
-                    <Entry
-                        
-                        Placeholder="Enter Drop-Off Address"/>
+                <Entry
+                    x:Name="EnterAddress2"
+                    Placeholder="Enter Drop-Off Address"/>
 
-                </Border>
+            </Border>
 
 
-<!--lesson timing section-->
+            <!--LESSON TIMING-->
             <Label
                 Text="LESSON DURATION OR DROP-OFF TIME"
                 FontFamily="OpenSansSemibold"
-                FontSize="12"
-                TextColor="#2E5E3A"
+                FontSize="14"
+                TextColor="#256B6B"
                 Margin="0,15,0,0"/>
 
-<!--instructor chooses either lesson duration or a specific drop off time-->
-<!--METHOD NEEDED-->
-                <Grid
-                    ColumnDefinitions="*,*"
-                    ColumnSpacing="10"
-                    Margin="0,3,0,0">
+            <Grid
+                ColumnDefinitions="*,*"
+                ColumnSpacing="10"
+                Margin="0,3,0,0">
 
-                    <Button
-                        Grid.Column="0"
-                        Text="Lesson Duration"
-                        FontSize="12"
-                        BackgroundColor="#2E5E3A"
-                        TextColor="White"
-                        BorderColor="#2E5E3A"
-                        CornerRadius="10"
-                        BorderWidth="1"/>
+                <Button
+                    Grid.Column="0"
+                    x:Name="LessonDurationBtn"
+                    Clicked="OnLessonDuration"
+                    Text="Lesson Duration"
+                    FontSize="14"
+                    BackgroundColor="#256B6B"
+                    TextColor="White"
+                    BorderColor="#256B6B"
+                    CornerRadius="10"
+                    BorderWidth="1"/>
 
-                    <Button
-                        Grid.Column="1"
-                        Text="Drop-Off Time"
-                        FontSize="12"
-                        BackgroundColor="White"
-                        TextColor="#2E5E3A"
-                        BorderColor="#2E5E3A"
-                        CornerRadius="10"
-                        BorderWidth="1"/>
+                <Button
+                    Grid.Column="1"
+                    Text="Drop-Off Time"
+                    x:Name="DropOffTimeBtn"
+                    Clicked="OnDropOffTime"
+                    FontSize="14"
+                    BackgroundColor="White"
+                    TextColor="#256B6B"
+                    BorderColor="#256B6B"
+                    CornerRadius="10"
+                    BorderWidth="1"/>
 
-                </Grid>
+            </Grid>
 
-<!--lesson duration input shown when lesson duration is selected-->
-<!--METHOD MAY BE NEEDED depending on how we choose the duration-->
-                <Border
-                    Stroke="Gray"
-                    StrokeThickness="1"
-                    Padding="10,5">
+            <!--lesson duration input-->
+            <Border
+                Stroke="#B8C9C7"
+                StrokeThickness="1"
+                Padding="10,5">
 
-                        <Entry
-                            Placeholder="2 hours"
-                            Keyboard="Numeric"/>
+                <Picker
+                    x:Name="LessonDurationMenu"
+                    Title="Select Lesson Duration">
 
-                </Border>
+                    <Picker.Items>
+                        <x:String>30 minutes</x:String>
+                        <x:String>1 hour</x:String>
+                        <x:String>1.5 hours</x:String>
+                        <x:String>2 hours</x:String>
+                        <x:String>2.5 hours</x:String>
+                        <x:String>3 hours</x:String>
+                    </Picker.Items>
 
-<!--specific time input shown when drop off time is selected-->
-<!--starts hidden because lesson duration is selected by default-->
-<!--METHOD NEEDED-->
-                <Border
-                    IsVisible="False"
-                    Stroke="Gray"
-                    StrokeThickness="1"
-                    Padding="10,5">
+                </Picker>
 
-                        <TimePicker/>
+            </Border>
 
-                </Border>
+            <!--specific drop off time-->
+            <Border
+                x:Name="TimePicker"
+                IsVisible="False"
+                Stroke="#B8C9C7"
+                StrokeThickness="1"
+                Padding="10,5">
+
+                <TimePicker/>
+
+            </Border>
 
 
-<!--skills section-->
+            <!--SKILLS-->
             <Label
                 Text="SKILLS TO PRACTICE"
                 FontFamily="OpenSansSemibold"
-                FontSize="12"
-                TextColor="#2E5E3A"
+                FontSize="14"
+                TextColor="#256B6B"
                 Margin="0,15,0,0"/>
 
-<!--skill buttons can have more than one selected at the same time-->
-<!--METHOD NEEDED for each skill button-->
+            <!--button opens/closes skills menu-->
+            <Button
+                x:Name="SkillsBtn"
+                Text="Select Skills ▼"
+                FontSize="14"
+                Clicked="OnSkills"
+                BackgroundColor="White"
+                TextColor="#256B6B"
+                BorderColor="#256B6B"
+                BorderWidth="1"
+                CornerRadius="10"
+                Margin="0,3,0,0"/>
+
+            <!--hidden skills menu-->
+            <Border
+                x:Name="SkillsBox"
+                IsVisible="False"
+                Stroke="#B8C9C7"
+                StrokeThickness="1"
+                Padding="10"
+                Margin="0,5,0,0">
+
                 <Grid
-                    ColumnDefinitions="*,*,*"
-                    RowDefinitions="Auto,Auto"
+                    ColumnDefinitions="*,*"
+                    RowDefinitions="Auto,Auto,Auto,Auto"
                     ColumnSpacing="8"
-                    RowSpacing="8"
-                    Margin="0,3,0,0">
+                    RowSpacing="8">
 
-                        <Button
-                            Grid.Row="0"
-                            Grid.Column="0"
-                            Text="Parking"
-                            FontSize="11"
-                            BackgroundColor="White"
-                            TextColor="#2E5E3A"
-                            BorderColor="#2E5E3A"
-                            BorderWidth="1"
-                            CornerRadius="10"/>
+                    <Button
+                        x:Name="ParkingBtn"
+                        Clicked="OnSkillClicked"
+                        Grid.Row="0"
+                        Grid.Column="0"
+                        Text="Parking"
+                        FontSize="13"
+                        BackgroundColor="White"
+                        TextColor="#256B6B"
+                        BorderColor="#256B6B"
+                        BorderWidth="1"
+                        CornerRadius="10"/>
 
-                        <Button
-                            Grid.Row="0"
-                            Grid.Column="1"
-                            Text="Freeway"
-                            FontSize="11"
-                            BackgroundColor="White"
-                            TextColor="#2E5E3A"
-                            BorderColor="#2E5E3A"
-                            BorderWidth="1"
-                            CornerRadius="10"/>
+                    <Button
+                        x:Name="FreewayBtn"
+                        Clicked="OnSkillClicked"
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        Text="Freeway"
+                        FontSize="13"
+                        BackgroundColor="White"
+                        TextColor="#256B6B"
+                        BorderColor="#256B6B"
+                        BorderWidth="1"
+                        CornerRadius="10"/>
 
-                        <Button
-                            Grid.Row="0"
-                            Grid.Column="2"
-                            Text="Back Roads"
-                            FontSize="11"
-                            BackgroundColor="White"
-                            TextColor="#2E5E3A"
-                            BorderColor="#2E5E3A"
-                            BorderWidth="1"
-                            CornerRadius="10"/>
+                    <Button
+                        x:Name="BackRoadsBtn"
+                        Clicked="OnSkillClicked"
+                        Grid.Row="1"
+                        Grid.Column="0"
+                        Text="Back Roads"
+                        FontSize="13"
+                        BackgroundColor="White"
+                        TextColor="#256B6B"
+                        BorderColor="#256B6B"
+                        BorderWidth="1"
+                        CornerRadius="10"/>
 
-                        <Button
-                            Grid.Row="1"
-                            Grid.Column="0"
-                            Text="One-Ways"
-                            FontSize="11"
-                            BackgroundColor="White"
-                            TextColor="#2E5E3A"
-                            BorderColor="#2E5E3A"
-                            BorderWidth="1"
-                            CornerRadius="10"/>
+                    <Button
+                        x:Name="HighwayBtn"
+                        Clicked="OnSkillClicked"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Text="Highway"
+                        FontSize="13"
+                        BackgroundColor="White"
+                        TextColor="#256B6B"
+                        BorderColor="#256B6B"
+                        BorderWidth="1"
+                        CornerRadius="10"/>
 
-                        <Button
-                            Grid.Row="1"
-                            Grid.Column="1"
-                            Text="Roundabouts"
-                            FontSize="11"
-                            BackgroundColor="White"
-                            TextColor="#2E5E3A"
-                            BorderColor="#2E5E3A"
-                            BorderWidth="1"
-                            CornerRadius="10"/>
+                    <Button
+                        x:Name="OneWayBtn"
+                        Clicked="OnSkillClicked"
+                        Grid.Row="2"
+                        Grid.Column="0"
+                        Text="One-Ways"
+                        FontSize="13"
+                        BackgroundColor="White"
+                        TextColor="#256B6B"
+                        BorderColor="#256B6B"
+                        BorderWidth="1"
+                        CornerRadius="10"/>
+
+                    <Button
+                        x:Name="RoundaboutBtn"
+                        Clicked="OnSkillClicked"
+                        Grid.Row="2"
+                        Grid.Column="1"
+                        Text="Roundabouts"
+                        FontSize="13"
+                        BackgroundColor="White"
+                        TextColor="#256B6B"
+                        BorderColor="#256B6B"
+                        BorderWidth="1"
+                        CornerRadius="10"/>
+
+                    <Button
+                        x:Name="ResidentialBtn"
+                        Clicked="OnSkillClicked"
+                        Grid.Row="3"
+                        Grid.Column="0"
+                        Text="Residential"
+                        FontSize="13"
+                        BackgroundColor="White"
+                        TextColor="#256B6B"
+                        BorderColor="#256B6B"
+                        BorderWidth="1"
+                        CornerRadius="10"/>
+
+                    <Button
+                        x:Name="CityBtn"
+                        Clicked="OnSkillClicked"
+                        Grid.Row="3"
+                        Grid.Column="1"
+                        Text="City"
+                        FontSize="13"
+                        BackgroundColor="White"
+                        TextColor="#256B6B"
+                        BorderColor="#256B6B"
+                        BorderWidth="1"
+                        CornerRadius="10"/>
 
                 </Grid>
 
-
-<!--parking options will only be shown when parking is selected-->
-<!--this will eventually let instructor use a saved practice location or find one-->
-<!--METHOD NEEDED-->
-        <Border
-            IsVisible="False"
-            Stroke="Gray"
-            StrokeThickness="1"
-            Padding="10"
-            Margin="0,5,0,0">
-
-            <VerticalStackLayout
-                Spacing="5">
-
-                <Label
-                    Text="Parking Location"
-                    FontFamily="OpenSansSemibold"
-                    FontSize="12"
-                    TextColor="#2E5E3A"/>
-
-                <Button
-                    Text="Saved Practice Location"
-                    FontSize="12"
-                    BackgroundColor="White"
-                    TextColor="#2E5E3A"
-                    BorderColor="#2E5E3A"
-                    BorderWidth="1"
-                    CornerRadius="10"/>
-
-                <Button
-                    Text="Find Parking Along Route"
-                    FontSize="12"
-                    BackgroundColor="White"
-                    TextColor="#2E5E3A"
-                    BorderColor="#2E5E3A"
-                    BorderWidth="1"
-                    CornerRadius="10"/>
-
-            </VerticalStackLayout>
-
-        </Border>
+            </Border>
 
 
-<!--creates the lesson route using all of the options selected above-->
-<!--METHOD NEEDED-->
-        <Button
-            Text="PLAN ROUTE"
-            FontFamily="OpenSansSemibold"
-            FontAttributes="Bold"
-            FontSize="16"
-            BackgroundColor="#2E5E3A"
-            TextColor="White"
-            CornerRadius="10"
-            Margin="0,20,0,30"/>
+            <!--PARKING OPTIONS - still hidden for now-->
+            <Border
+                IsVisible="False"
+                x:Name="ParkingLocationBox"
+                Stroke="#B8C9C7"
+                StrokeThickness="1"
+                Padding="10"
+                Margin="0,5,0,0">
 
+                <VerticalStackLayout Spacing="5">
 
+                    <Label
+                        Text="Parking Location"
+                        FontFamily="OpenSansSemibold"
+                        FontSize="14"
+                        TextColor="#256B6B"/>
 
+                    <Button
+                        Text="Saved Practice Location"
+                        x:Name="SavedLocationsBtn"
+                        Clicked="OnSavedLocations"
+                        FontSize="14"
+                        BackgroundColor="White"
+                        TextColor="#256B6B"
+                        BorderColor="#256B6B"
+                        BorderWidth="1"
+                        CornerRadius="10"/>
 
+                    <Button
+                        Text="Find Parking Along Route"
+                        x:Name="FindParkingBtn"
+                        Clicked="OnFindParking"
+                        FontSize="14"
+                        BackgroundColor="White"
+                        TextColor="#256B6B"
+                        BorderColor="#256B6B"
+                        BorderWidth="1"
+                        CornerRadius="10"/>
 
+                
+                <!--saved parking locations appear here-->
+                    <Border
+                        x:Name="SavedLocationsBox"
+                        IsVisible="False"
+                        Stroke="#B8C9C7"
+                        StrokeThickness="1"
+                        Padding="10"
+                        Margin="0,5,0,0">
+        
+                        <VerticalStackLayout Spacing="5">
 
+                            <Label
+                                Text="Saved Practice Locations"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                TextColor="#256B6B"/>
 
+                            <Label
+                                Text="No saved locations yet"
+                                FontSize="12"
+                                TextColor="#253333"/>
 
+                        </VerticalStackLayout>
+
+                    </Border>
+                    </VerticalStackLayout>  
+
+                </Border>
+                    
+
+            <!--creates lesson route-->
+            <Button
+                Text="PLAN ROUTE"
+                Clicked="OnPlanRoute"
+                FontFamily="OpenSansSemibold"
+                FontAttributes="Bold"
+                FontSize="16"
+                BackgroundColor="#174F52"
+                TextColor="White"
+                CornerRadius="10"
+                Margin="0,20,0,30"/>
 
         </VerticalStackLayout>
+
     </ScrollView>
 
 </ContentPage>

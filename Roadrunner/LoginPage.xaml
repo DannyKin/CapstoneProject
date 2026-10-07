@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Roadrunner.LoginPage"
+    BackgroundColor="#F7F9F8">
+
+    <VerticalStackLayout
+        Padding="30"
+        Spacing="20"
+        VerticalOptions="Center">
+
+        <!--ROADRUNNER LOGO-->
+        <!--
+        <Image
+            Source="roadrunner_logo.png"
+            HeightRequest="140"
+            HorizontalOptions="Center"/>
+        -->
+
+        <!--LOGIN TITLE-->
+        <Label
+            Text="Login"
+            HorizontalOptions="Center"
+            FontFamily="OpenSansSemibold"
+            FontSize="28"
+            TextColor="#174F52"
+            Margin="0,0,0,15"/>
+
+        <!--LOGIN INFORMATION-->
+        <Border
+            Stroke="#B8C9C7"
+            StrokeThickness="1"
+            Padding="15"
+            BackgroundColor="White">
+
+            <Grid
+                RowDefinitions="Auto,Auto"
+                ColumnDefinitions="Auto,*"
+                RowSpacing="15"
+                ColumnSpacing="15">
+
+                <!--EMAIL-->
+                <Label
+                    Grid.Row="0"
+                    Grid.Column="0"
+                    Text="Email"
+                    VerticalOptions="Center"
+                    FontFamily="OpenSansSemibold"
+                    TextColor="#256B6B"/>
+
+                <Entry
+                    x:Name="EmailEntry"
+                    Grid.Row="0"
+                    Grid.Column="1"
+                    Placeholder="Email"
+                    Keyboard="Email"
+                    TextColor="#253333"/>
+
+                <!--PASSWORD-->
+                <Label
+                    Grid.Row="1"
+                    Grid.Column="0"
+                    Text="Password"
+                    VerticalOptions="Center"
+                    FontFamily="OpenSansSemibold"
+                    TextColor="#256B6B"/>
+
+                <Entry
+                    x:Name="PasswordEntry"
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Placeholder="Password"
+                    IsPassword="True"
+                    TextColor="#253333"/>
+
+            </Grid>
+
+        </Border>
+
+        <!--LOGIN-->
+        <Button
+            x:Name="LoginBtn"
+            Text="LOGIN"
+            Clicked="OnLogin"
+            FontFamily="OpenSansSemibold"
+            FontSize="16"
+            BackgroundColor="#174F52"
+            TextColor="White"
+            CornerRadius="12"
+            HeightRequest="55"/>
+
+        <!--CREATE ACCOUNT-->
+        <Button
+            x:Name="SignUpBtn"
+            Text="Sign Up"
+            Clicked="OnCreateAccount"
+            FontFamily="OpenSansSemibold"
+            FontSize="15"
+            BackgroundColor="White"
+            TextColor="#256B6B"
+            BorderColor="#256B6B"
+            BorderWidth="1"
+            CornerRadius="12"
+            HeightRequest="50"/>
+
+    </VerticalStackLayout>
+
+</ContentPage>

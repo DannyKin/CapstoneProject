@@ -1,0 +1,601 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Roadrunner.MapPage"
+    BackgroundColor="#F7F9F8">
+
+    <Grid>
+
+        <!--FULL SCREEN MAP-->
+        <Grid
+            x:Name="FullScreenMap"
+            BackgroundColor="#D9E5E3">
+        </Grid>
+
+
+        <!--EVERYTHING BELONGING TO THE PULL UP SHEET-->
+        <Grid
+            x:Name="PullUpSheetGrid"
+            VerticalOptions="End"
+             IsVisible="False">
+
+            <!--PULL UP SHEET-->
+            <Border
+                x:Name="PullUpSheet"
+                BackgroundColor="White"
+                Stroke="#B8C9C7"
+                StrokeThickness="1"
+                Padding="20">
+
+                
+                <Border.GestureRecognizers>
+                    <PanGestureRecognizer
+                        PanUpdated="OnPullUpSheetPanUpdated"/>
+                </Border.GestureRecognizers>
+
+
+                <Grid
+                    x:Name="PreviewPage"
+                    RowSpacing="10">
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="1"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="1"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+
+                    <!-- HEADER-->
+                    <Grid
+                        Grid.Row="0"
+                        HeightRequest="55"
+                        RowDefinitions="Auto,Auto">
+
+                        
+                        <!--LITTLE GRAY HANDLE-->
+                        <Border
+                            Grid.Row="0"
+                            WidthRequest="45"
+                            HeightRequest="5"
+                            BackgroundColor="#B8C9C7"
+                            StrokeThickness="0"
+                            HorizontalOptions="Center"
+                            Margin="0,3,0,8">
+
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="3"/>
+                            </Border.StrokeShape>
+
+                        </Border>
+
+    <!--TITLE-->
+    <Label
+        Grid.Row="1"
+        Text="Choose a Route"
+        FontFamily="OpenSansSemibold"
+        FontSize="20"
+        TextColor="#174F52"
+        HorizontalOptions="Center"/>
+
+</Grid>
+
+                    <!--ADD STOP-->
+                    <Button
+                        x:Name="AddStopBtn"
+                        Grid.Row="1"
+                        Text="ADD STOP"
+                        FontSize="14"
+                        BackgroundColor="#256B6B"
+                        TextColor="White"
+                        BorderColor="#256B6B"
+                        CornerRadius="10"
+                        BorderWidth="1"/>
+
+
+                    <!--AVOID HIGHWAYS-->
+                    <Grid
+                        x:Name="Row1"
+                        Grid.Row="2"
+                        ColumnDefinitions="*,Auto">
+
+                        <Label
+                            Grid.Column="0"
+                            Text="Avoid Highways"
+                            FontSize="14"
+                            TextColor="#253333"
+                            VerticalOptions="Center"/>
+
+                        <Switch
+                            x:Name="AvoidHighwayControl"
+                            Grid.Column="1"
+                            VerticalOptions="Center"/>
+
+                    </Grid>
+
+
+                    <!--ROUTE 1-->
+                    <Grid
+                        x:Name="Row2"
+                        Grid.Row="3"
+                        ColumnDefinitions="*,Auto"
+                        ColumnSpacing="10">
+
+                        <Grid
+                            Grid.Column="0"
+                            RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                            RowSpacing="3">
+
+                            <Label
+                                x:Name="Route1Title"
+                                Grid.Row="0"
+                                Text="Route 1"
+                                FontFamily="OpenSansSemibold"
+                                FontSize="18"
+                                TextColor="#174F52"/>
+
+                            <Label
+                                x:Name="Route1Skills"
+                                Grid.Row="1"
+                                Text="Parking • Back Roads • Roundabouts"
+                                FontSize="14"
+                                TextColor="#253333"/>
+
+                            <Label
+                                x:Name="Route1ETA"
+                                Grid.Row="2"
+                                Text="ETA 4:30 PM"
+                                FontSize="13"
+                                TextColor="#253333"/>
+
+                            <Label
+                                x:Name="Route1HighwayStatus"
+                                Grid.Row="3"
+                                Text="Avoids Highways"
+                                FontSize="13"
+                                TextColor="#253333"/>
+
+                            <VerticalStackLayout
+                                x:Name="Route1Warnings"
+                                Grid.Row="4"
+                                Spacing="2">
+                            </VerticalStackLayout>
+
+                        </Grid>
+
+                        <Button
+                            x:Name="Route1GoBtn"
+                            Clicked="OnRoute1Go"
+                            Grid.Column="1"
+                            Text="GO"
+                            FontSize="14"
+                            BackgroundColor="#256B6B"
+                            TextColor="White"
+                            BorderColor="#256B6B"
+                            CornerRadius="10"
+                            BorderWidth="1"
+                            VerticalOptions="Center"/>
+
+                    </Grid>
+
+
+                    <!--LINE BETWEEN ROUTE 1 AND ROUTE 2-->
+                    <BoxView
+                        Grid.Row="4"
+                        BackgroundColor="#D9E5E3"
+                        HeightRequest="1"
+                        Margin="0,4"/>
+
+
+                    <!--ROUTE 2-->
+                    <Grid
+                        x:Name="Row3"
+                        Grid.Row="5"
+                        ColumnDefinitions="*,Auto"
+                        ColumnSpacing="10">
+
+                        <Grid
+                            Grid.Column="0"
+                            RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                            RowSpacing="3">
+
+                            <Label
+                                x:Name="Route2Title"
+                                Grid.Row="0"
+                                Text="Route 2"
+                                FontFamily="OpenSansSemibold"
+                                FontSize="18"
+                                TextColor="#174F52"/>
+
+                            <Label
+                                x:Name="Route2Skills"
+                                Grid.Row="1"
+                                Text="Parking • Residential • One-Ways"
+                                FontSize="14"
+                                TextColor="#253333"/>
+
+                            <Label
+                                x:Name="Route2ETA"
+                                Grid.Row="2"
+                                Text="ETA 4:30 PM"
+                                FontSize="13"
+                                TextColor="#253333"/>
+
+                            <Label
+                                x:Name="Route2HighwayStatus"
+                                Grid.Row="3"
+                                Text="Avoids Highways"
+                                FontSize="13"
+                                TextColor="#253333"/>
+
+                            <VerticalStackLayout
+                                x:Name="Route2Warnings"
+                                Grid.Row="4"
+                                Spacing="2">
+
+                                <!--TEMPORARY EXAMPLE WARNING-->
+                                <Label
+                                    Text="⚠ Missing: Roundabouts"
+                                    FontSize="13"
+                                    TextColor="#253333"/>
+
+                            </VerticalStackLayout>
+
+                        </Grid>
+
+                        <Button
+                            x:Name="Route2GoBtn"
+                            Clicked="OnRoute2Go"
+                            Grid.Column="1"
+                            Text="GO"
+                            FontSize="14"
+                            BackgroundColor="#256B6B"
+                            TextColor="White"
+                            BorderColor="#256B6B"
+                            CornerRadius="10"
+                            BorderWidth="1"
+                            VerticalOptions="Center"/>
+
+                    </Grid>
+
+
+                    <!--LINE BETWEEN ROUTE 2 AND ROUTE 3-->
+                    <BoxView
+                        Grid.Row="6"
+                        BackgroundColor="#D9E5E3"
+                        HeightRequest="1"
+                        Margin="0,4"/>
+
+
+                    <!--ROUTE 3-->
+                    <Grid
+                        x:Name="Row4"
+                        Grid.Row="7"
+                        ColumnDefinitions="*,Auto"
+                        ColumnSpacing="10">
+
+                        <Grid
+                            Grid.Column="0"
+                            RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                            RowSpacing="3">
+
+                            <Label
+                                x:Name="Route3Title"
+                                Grid.Row="0"
+                                Text="Route 3"
+                                FontFamily="OpenSansSemibold"
+                                FontSize="18"
+                                TextColor="#174F52"/>
+
+                            <Label
+                                x:Name="Route3Skills"
+                                Grid.Row="1"
+                                Text="Parking • Back Roads • Roundabouts"
+                                FontSize="14"
+                                TextColor="#253333"/>
+
+                            <Label
+                                x:Name="Route3ETA"
+                                Grid.Row="2"
+                                Text="ETA 4:42 PM"
+                                FontSize="13"
+                                TextColor="#253333"/>
+
+                            <Label
+                                x:Name="Route3HighwayStatus"
+                                Grid.Row="3"
+                                Text="Avoids Highways"
+                                FontSize="13"
+                                TextColor="#253333"/>
+
+                            <VerticalStackLayout
+                                x:Name="Route3Warnings"
+                                Grid.Row="4"
+                                Spacing="2">
+
+                                <!--TEMPORARY EXAMPLE WARNING-->
+                                <Label
+                                    Text="⚠ 12 min past lesson end"
+                                    FontSize="13"
+                                    TextColor="#253333"/>
+
+                            </VerticalStackLayout>
+
+                        </Grid>
+
+                        <Button
+                            x:Name="Route3GoBtn"
+                            Clicked="OnRoute3Go"
+                            Grid.Column="1"
+                            Text="GO"
+                            FontSize="14"
+                            BackgroundColor="#256B6B"
+                            TextColor="White"
+                            BorderColor="#256B6B"
+                            CornerRadius="10"
+                            BorderWidth="1"
+                            VerticalOptions="Center"/>
+
+                    </Grid>
+
+                </Grid>
+
+            </Border>
+
+        </Grid>
+        <!--ACTIVE NAVIGATION SCREEN-->
+<Grid
+    x:Name="ActiveNavigationPage"
+    IsVisible="True">
+
+    <!--TOP DIRECTIONS DRAWER-->
+    <Border
+        x:Name="DirectionsDrawer"
+        VerticalOptions="Start"
+        BackgroundColor="White"
+        Stroke="#B8C9C7"
+        StrokeThickness="1"
+        Padding="20,10,20,15">
+
+        <Grid RowDefinitions="Auto,Auto,Auto">
+
+            <!--CURRENT TURN-->
+            <Grid
+                Grid.Row="0"
+                ColumnDefinitions="Auto,*"
+                ColumnSpacing="15">
+
+                <Label
+                    Grid.Column="0"
+                    Text="←"
+                    FontSize="36"
+                    TextColor="#174F52"
+                    VerticalOptions="Center"/>
+
+                <VerticalStackLayout
+                    Grid.Column="1"
+                    Spacing="1">
+
+                    <Label
+                        Text="0.4 mi"
+                        FontSize="13"
+                        TextColor="#253333"/>
+
+                    <Label
+                        Text="Turn left on 160th St"
+                        FontFamily="OpenSansSemibold"
+                        FontSize="20"
+                        TextColor="#174F52"/>
+
+                </VerticalStackLayout>
+
+            </Grid>
+
+            <!--NEXT TURN-->
+            <Label
+                Grid.Row="1"
+                Text="Then right on Pilot Knob Rd"
+                FontSize="13"
+                TextColor="#253333"
+                Margin="50,5,0,0"/>
+
+            <!--TOP DRAWER HANDLE-->
+            <Border
+                Grid.Row="2"
+                WidthRequest="45"
+                HeightRequest="5"
+                BackgroundColor="#B8C9C7"
+                StrokeThickness="0"
+                HorizontalOptions="Center"
+                Margin="0,10,0,0">
+
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="3"/>
+                </Border.StrokeShape>
+
+            </Border>
+
+        </Grid>
+
+    </Border>
+
+
+    <!--APPROACHING OBJECTIVE-->
+    <Border
+        x:Name="ApproachingObjective"
+        VerticalOptions="Start"
+        HorizontalOptions="Center"
+        Margin="0,125,0,0"
+        BackgroundColor="White"
+        Stroke="#B8C9C7"
+        StrokeThickness="1"
+        Padding="12,7">
+
+        <VerticalStackLayout
+            Spacing="0"
+            HorizontalOptions="Center">
+
+            <Label
+                Text="APPROACHING OBJECTIVE"
+                FontSize="10"
+                TextColor="#253333"
+                HorizontalTextAlignment="Center"/>
+
+            <Label
+                Text="One-Way Streets • 5 min"
+                FontFamily="OpenSansSemibold"
+                FontSize="14"
+                TextColor="#174F52"
+                HorizontalTextAlignment="Center"/>
+
+        </VerticalStackLayout>
+
+    </Border>
+
+
+    <!--MAP VIEW BUTTONS-->
+    <VerticalStackLayout
+        VerticalOptions="Center"
+        HorizontalOptions="End"
+        Margin="0,0,12,0"
+        Spacing="8">
+
+        <Button
+    x:Name="MapViewToggleBtn"
+    Text="WHOLE"
+    FontSize="11"
+    BackgroundColor="White"
+    TextColor="#174F52"
+    BorderColor="#B8C9C7"
+    BorderWidth="1"
+    CornerRadius="10"
+    WidthRequest="75"/>
+    </VerticalStackLayout>
+
+
+    <!--BOTTOM LESSON DRAWER-->
+    <Border
+        x:Name="LessonDrawer"
+        VerticalOptions="End"
+        BackgroundColor="White"
+        Stroke="#B8C9C7"
+        StrokeThickness="1"
+        Padding="20,10,20,20">
+
+        <VerticalStackLayout
+            Spacing="12">
+
+            <!--BOTTOM DRAWER HANDLE-->
+            <Border
+                WidthRequest="45"
+                HeightRequest="5"
+                BackgroundColor="#B8C9C7"
+                StrokeThickness="0"
+                HorizontalOptions="Center">
+
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="3"/>
+                </Border.StrokeShape>
+
+            </Border>
+
+
+            <!--LESSON TIME-->
+            <Grid
+                ColumnDefinitions="*,*">
+
+                <VerticalStackLayout
+                    Grid.Column="0"
+                    Spacing="0"
+                    HorizontalOptions="Center">
+
+                    <Label
+                        x:Name="LessonEndTime"
+                        Text="10:30"
+                        FontFamily="OpenSansSemibold"
+                        FontSize="20"
+                        TextColor="#174F52"
+                        HorizontalTextAlignment="Center"/>
+
+                    <Label
+                        Text="End Time"
+                        FontSize="10"
+                        TextColor="#253333"
+                        HorizontalTextAlignment="Center"/>
+
+                </VerticalStackLayout>
+
+
+                <VerticalStackLayout
+                    Grid.Column="1"
+                    Spacing="0"
+                    HorizontalOptions="Center">
+
+                    <Label
+                        x:Name="LessonMinutesLeft"
+                        Text="37"
+                        FontFamily="OpenSansSemibold"
+                        FontSize="20"
+                        TextColor="#174F52"
+                        HorizontalTextAlignment="Center"/>
+
+                    <Label
+                        Text="Min Left"
+                        FontSize="10"
+                        TextColor="#253333"
+                        HorizontalTextAlignment="Center"/>
+
+                </VerticalStackLayout>
+
+            </Grid>
+
+
+            <!--CONTROLS SHOWN WHEN DRAWER IS OPEN-->
+            <VerticalStackLayout
+                x:Name="LessonDrawerControls"
+                IsVisible="False"
+                Spacing="8">
+
+                <Button
+                    x:Name="NavigationAddStopBtn"
+                    Text="ADD STOP"
+                    FontSize="14"
+                    BackgroundColor="#256B6B"
+                    TextColor="White"
+                    CornerRadius="10"/>
+
+                <Button
+                    x:Name="AddEvaluationNoteBtn"
+                    Text="ADD EVALUATION NOTE"
+                    FontSize="14"
+                    BackgroundColor="#256B6B"
+                    TextColor="White"
+                    CornerRadius="10"/>
+
+                <Button
+                    x:Name="EndRouteBtn"
+                    Text="END ROUTE"
+                    FontSize="14"
+                    BackgroundColor="White"
+                    TextColor="#174F52"
+                    BorderColor="#174F52"
+                    BorderWidth="1"
+                    CornerRadius="10"/>
+
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+
+    </Border>
+
+</Grid>
+
+    </Grid>
+
+</ContentPage>

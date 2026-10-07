@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Roadrunner.SavedLocationsPage"
+    BackgroundColor="#F7F9F8">
+
+    <VerticalStackLayout
+        Padding="25"
+        Spacing="20">
+
+        <!--PAGE TITLE-->
+        <Button
+            x:Name="OopsieSaveLocationBtn"
+            Text="←"
+            Clicked="OnOopsieSaveLocation"
+            FontSize="24"
+            BackgroundColor="Transparent"
+            TextColor="#256B6B"
+            HorizontalOptions="Start"
+            WidthRequest="50"/>
+        <Label
+            Text="Your Saved Locations"
+            HorizontalOptions="Center"
+            FontFamily="OpenSansSemibold"
+            FontSize="28"
+            TextColor="#174F52"
+            Margin="0,20,0,10"/>
+
+        <!--ADD LOCATION-->
+        <Button
+            x:Name="AddLocationBtn"
+            Text="+ ADD LOCATION"
+            Clicked="OnAddLocation"
+            FontFamily="OpenSansSemibold"
+            FontSize="15"
+            BackgroundColor="#174F52"
+            TextColor="White"
+            CornerRadius="12"
+            HeightRequest="50"/>
+            <!--ADD LOCATION FORM-->
+<Border
+    x:Name="AddLocationForm"
+    IsVisible="False"
+    Stroke="#B8C9C7"
+    StrokeThickness="1"
+    Padding="15"
+    Margin="0,5,0,0">
+
+    <VerticalStackLayout Spacing="12">
+
+        <!--LOCATION NAME-->
+        <Label
+            Text="Location Name"
+            FontFamily="OpenSansSemibold"
+            FontSize="14"
+            TextColor="#256B6B"/>
+
+        <Entry
+            x:Name="LocationNameBox"
+            Placeholder="Enter location name"
+            FontSize="14"
+            TextColor="#253333"
+            BackgroundColor="White"/>
+
+        <!--ADDRESS-->
+        <Label
+            Text="Address"
+            FontFamily="OpenSansSemibold"
+            FontSize="14"
+            TextColor="#256B6B"/>
+
+        <Entry
+            x:Name="AddressBox"
+            Placeholder="Enter address"
+            FontSize="14"
+            TextColor="#253333"
+            BackgroundColor="White"/>
+
+        <!--LOCATION TYPE-->
+        <Label
+            Text="This address is for..."
+            FontFamily="OpenSansSemibold"
+            FontSize="14"
+            TextColor="#256B6B"/>
+
+        <Button
+            x:Name="LocationTypeBtn"
+            Text="SELECT TYPE"
+            Clicked="OnLocationType"
+            FontSize="14"
+            BackgroundColor="White"
+            TextColor="#256B6B"
+            BorderColor="#256B6B"
+            BorderWidth="1"
+            CornerRadius="10"/>
+            <!--TYPE OPTIONS-->
+<HorizontalStackLayout
+    x:Name="LocationTypeOptions"
+    IsVisible="False"
+    Spacing="8"
+    HorizontalOptions="Center">
+
+    <Button
+        x:Name="SavedParkingBtn"
+        Text="PARKING"
+        Clicked="OnSaveTypes"
+        FontSize="13"
+        BackgroundColor="White"
+        TextColor="#256B6B"
+        BorderColor="#256B6B"
+        BorderWidth="1"
+        CornerRadius="10"/>
+
+    <Button
+        x:Name="SavedGasBtn"
+        Text="GAS"
+        Clicked="OnSaveTypes"
+        FontSize="13"
+        BackgroundColor="White"
+        TextColor="#256B6B"
+        BorderColor="#256B6B"
+        BorderWidth="1"
+        CornerRadius="10"/>
+
+    <Button
+        x:Name="SavedOtherBtn"
+        Text="OTHER"
+        Clicked="OnSaveTypes"
+        FontSize="13"
+        BackgroundColor="White"
+        TextColor="#256B6B"
+        BorderColor="#256B6B"
+        BorderWidth="1"
+        CornerRadius="10"/>
+
+</HorizontalStackLayout>
+
+        <!--SAVE-->
+        <Button
+            x:Name="SaveLocationFinalizeBtn"
+            Text="SAVE LOCATION"
+            Clicked="OnSaveLocation"
+            FontFamily="OpenSansSemibold"
+            FontSize="15"
+            BackgroundColor="#174F52"
+            TextColor="White"
+            CornerRadius="10"/>
+
+    </VerticalStackLayout>
+
+</Border>
+
+       <!--SAVED LOCATIONS WILL APPEAR HERE-->
+<Label
+    Text="No saved locations yet"
+    x:Name="NoSavedLocationText"
+    HorizontalOptions="Center"
+    FontSize="14"
+    TextColor="#253333"
+    Margin="0,20,0,0"/>
+
+<!--PARKING-->
+<Label
+    Text="PARKING"
+    FontFamily="OpenSansSemibold"
+    FontSize="18"
+    TextColor="#174F52"
+    Margin="0,15,0,0"/>
+
+<VerticalStackLayout
+    x:Name="ParkingStack"
+    Spacing="10">
+</VerticalStackLayout>
+
+<!--GAS-->
+<Label
+    Text="GAS"
+    FontFamily="OpenSansSemibold"
+    FontSize="18"
+    TextColor="#174F52"
+    Margin="0,15,0,0"/>
+
+<VerticalStackLayout
+    x:Name="GasStack"
+    Spacing="10">
+</VerticalStackLayout>
+
+<!--OTHER-->
+<Label
+    Text="OTHER"
+    FontFamily="OpenSansSemibold"
+    FontSize="18"
+    TextColor="#174F52"
+    Margin="0,15,0,0"/>
+
+<VerticalStackLayout
+    x:Name="OtherStack"
+    Spacing="10">
+</VerticalStackLayout>
+
+</VerticalStackLayout>
+</ContentPage>
