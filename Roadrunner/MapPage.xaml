@@ -3,23 +3,25 @@
 <ContentPage
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:maps="clr-namespace:Microsoft.Maui.Controls.Maps;assembly=Microsoft.Maui.Controls.Maps" 
     x:Class="Roadrunner.MapPage"
     BackgroundColor="#F7F9F8">
 
     <Grid>
 
         <!--FULL SCREEN MAP-->
-        <Grid
+        <maps:Map
             x:Name="FullScreenMap"
-            BackgroundColor="#D9E5E3">
-        </Grid>
+            Grid.RowSpan="2"
+            MapType="Street"
+            IsShowingUser="True" />
 
 
         <!--EVERYTHING BELONGING TO THE PULL UP SHEET-->
         <Grid
             x:Name="PullUpSheetGrid"
             VerticalOptions="End"
-             IsVisible="False">
+             IsVisible="True">
 
             <!--PULL UP SHEET-->
             <Border
@@ -352,7 +354,7 @@
         <!--ACTIVE NAVIGATION SCREEN-->
 <Grid
     x:Name="ActiveNavigationPage"
-    IsVisible="True">
+    IsVisible="False">
 
     <!--TOP DIRECTIONS DRAWER-->
     <Border

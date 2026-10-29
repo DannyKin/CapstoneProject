@@ -2,6 +2,7 @@
 
 public partial class MainPage : ContentPage //partial means part is coming from somewhere else (XAML in this case)
 {
+	private string StartLocationType = "CurrentLocation";
     public MainPage() //constructor
     {
         InitializeComponent(); //load everything defined in MainPage.xaml
@@ -16,6 +17,7 @@ public partial class MainPage : ContentPage //partial means part is coming from 
     //CURRENT LOCATION BUTTON
     private void OnCurrentLocationClicked(object? sender, EventArgs e)
     {
+		StartLocationType = "CurrentLocation"; 
         CurrentLocationBox.IsVisible = true;
         AddressInputBox.IsVisible = false;
 
@@ -32,7 +34,8 @@ public partial class MainPage : ContentPage //partial means part is coming from 
     //ENTER STARTING ADDRESS BUTTON
     private void OnEnterAddressClicked(object? sender, EventArgs e)
     {
-        AddressInputBox.IsVisible = true;
+        StartLocationType = "EnteredAddress";
+	    AddressInputBox.IsVisible = true;
         CurrentLocationBox.IsVisible = false;
 
         CurrentLocationBtn.BackgroundColor = Colors.White;
@@ -177,6 +180,6 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 	//on plan route button navigates to map page
 	private async void OnPlanRoute(object sender, EventArgs e)
 	{
-		await Navigation.PushAsync(new MapPage());
+		await Navigation.PushAsync(new MapPage(StartLocationType, AddressInput.Text));
 	}
 }

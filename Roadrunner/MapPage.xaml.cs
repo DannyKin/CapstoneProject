@@ -1,13 +1,45 @@
+using Microsoft.Maui.Controls.Maps;
+using Microsoft.Maui.Maps;
+
 namespace Roadrunner;
 
 public partial class MapPage : ContentPage
 {
     double PullUpStarting = 0;
+    private int SelectedRoute;
+    private string StartLocationType;
+    private string StartAddress;
 
-    public MapPage()
+    
+    public MapPage(string startLocationType, string startAddress)
     {
         InitializeComponent();
+
+        StartLocationType = startLocationType;
+        StartAddress = startAddress;
+
+
+        Loaded += async (s, e) => await CenterMapOnCurrentLocation();
     }
+        private async Task CenterMapOnCurrentLocation()
+        {
+            var permission = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+
+            if (permission != PermissionStatus.Granted)
+                return;
+
+            var location = await Geolocation.Default.GetLocationAsync();
+
+            if (location == null)
+                return;
+
+            var mapSpan = MapSpan.FromCenterAndRadius(
+                new Location(location.Latitude, location.Longitude),
+                Distance.FromMiles(2));
+
+            FullScreenMap.MoveToRegion(mapSpan);
+        }
+
         private async void OnPullUpSheetPanUpdated(object sender, PanUpdatedEventArgs e)
         {
             if (e.StatusType == GestureStatus.Started)
@@ -64,14 +96,26 @@ public partial class MapPage : ContentPage
         }
         private void OnRoute1Go(object sender, EventArgs e)
         {
-        }
+            SelectedRoute = 1;
+
+            PullUpSheetGrid.IsVisible = false;
+            ActiveNavigationPage.IsVisible = true;
+        }   
 
         private void OnRoute2Go(object sender, EventArgs e)
         {
+            SelectedRoute = 1;
+
+            PullUpSheetGrid.IsVisible = false;
+            ActiveNavigationPage.IsVisible = true;
         }
 
         private void OnRoute3Go(object sender, EventArgs e)
         {
+            SelectedRoute = 1;
+
+            PullUpSheetGrid.IsVisible = false;
+            ActiveNavigationPage.IsVisible = true;
         }
 
 }
