@@ -273,7 +273,7 @@
                 StrokeThickness="1"
                 Padding="10,5">
 
-                <TimePicker/>
+                <TimePicker x:Name="DropOffTimePicker"/>
 
             </Border>
 

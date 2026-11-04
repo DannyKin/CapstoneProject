@@ -7,20 +7,31 @@ public partial class MapPage : ContentPage
 {
     double PullUpStarting = 0;
     private int SelectedRoute;
-    private string StartLocationType;
-    private string StartAddress;
+    private LessonSettings Settings;
 
     
-    public MapPage(string startLocationType, string startAddress)
-    {
-        InitializeComponent();
+    
+        public MapPage(LessonSettings settings)
+        {
+            InitializeComponent();
 
-        StartLocationType = startLocationType;
-        StartAddress = startAddress;
+            Settings = settings;
 
+            
+            Loaded += async (s, e) =>
+            {
+                if (Settings.StartLocationType == "EnteredAddress")
+                {
+                    await CenterMapOnEnteredAddress();
+                }
+                else
+                {
+                    await CenterMapOnCurrentLocation();
+                }
+            };
 
-        Loaded += async (s, e) => await CenterMapOnCurrentLocation();
-    }
+        }
+
         private async Task CenterMapOnCurrentLocation()
         {
             var permission = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
@@ -32,6 +43,8 @@ public partial class MapPage : ContentPage
 
             if (location == null)
                 return;
+            Settings.StartLatitude = location.Latitude;
+            Settings.StartLongitude = location.Longitude;
 
             var mapSpan = MapSpan.FromCenterAndRadius(
                 new Location(location.Latitude, location.Longitude),
@@ -39,6 +52,42 @@ public partial class MapPage : ContentPage
 
             FullScreenMap.MoveToRegion(mapSpan);
         }
+
+        private async Task CenterMapOnEnteredAddress()
+        {
+            try
+            {
+                var locations = await Geocoding.Default.GetLocationsAsync(
+                    Settings.StartAddress);
+
+                var location = locations?.FirstOrDefault();
+
+                if (location == null)
+                {
+                    await DisplayAlert(
+                        "Address Not Found",
+                        "Please enter a valid starting address.",
+                        "OK");
+                    return;
+                }
+                Settings.StartLatitude = location.Latitude;
+                Settings.StartLongitude = location.Longitude;
+
+                var mapSpan = MapSpan.FromCenterAndRadius(
+                    new Location(location.Latitude, location.Longitude),
+                    Distance.FromMiles(2));
+
+                FullScreenMap.MoveToRegion(mapSpan);
+            }
+            catch (Exception)
+            {
+                await DisplayAlert(
+                    "Location Error",
+                    "Unable to find that address. Please try again.",
+                    "OK");
+            }
+        }
+
 
         private async void OnPullUpSheetPanUpdated(object sender, PanUpdatedEventArgs e)
         {
