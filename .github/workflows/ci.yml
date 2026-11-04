@@ -4,9 +4,8 @@ on:
   push:
 
 jobs:
-  build:
+  build-android-windows:
     runs-on: windows-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -19,8 +18,25 @@ jobs:
       - name: Install workloads
         run: dotnet workload restore
 
-      - name: Restore
-        run: dotnet restore CapstoneProject.sln
+      - name: Build Android
+        run: dotnet build Roadrunner/Roadrunner.csproj -f net9.0-android -c Release
 
-      - name: Build
-        run: dotnet build CapstoneProject.sln --configuration Release --no-restore
+      - name: Build Windows
+        run: dotnet build Roadrunner/Roadrunner.csproj -f net9.0-windows10.0.19041.0 -c Release
+
+  build-apple:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install workloads
+        run: dotnet workload restore
+
+      - name: Build Mac Catalyst
+        run: dotnet build Roadrunner/Roadrunner.csproj -f net9.0-maccatalyst -c Release
