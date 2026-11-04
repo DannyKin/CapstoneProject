@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:maps="clr-namespace:Microsoft.Maui.Controls.Maps;assembly=Microsoft.Maui.Controls.Maps" 
     x:Class="Roadrunner.MapPage"
-    BackgroundColor="#F7F9F8">
+    BackgroundColor="#F7F9F8"> 
 
     <Grid>
 
