@@ -25,7 +25,7 @@ jobs:
         run: dotnet build Roadrunner/Roadrunner.csproj -f net9.0-windows10.0.19041.0 -c Release
 
   build-apple:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
