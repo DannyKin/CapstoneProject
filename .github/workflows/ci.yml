@@ -11,11 +11,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
 
-      - name: Restore NuGet packages
-        run: nuget restore CapstoneProject.sln
+      - name: Install workloads
+        run: dotnet workload restore
 
-      - name: Build solution
-        run: msbuild CapstoneProject.sln /p:Configuration=Release
+      - name: Restore
+        run: dotnet restore CapstoneProject.sln
+
+      - name: Build
+        run: dotnet build CapstoneProject.sln --configuration Release --no-restore
