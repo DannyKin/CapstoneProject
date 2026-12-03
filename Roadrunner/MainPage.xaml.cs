@@ -225,9 +225,13 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 		LessonSettings settings = new LessonSettings
 		{
 			StartLocationType = StartLocationType,
-			StartAddress = AddressInput.Text?.Trim() ?? "",
+			StartAddress = StartLocationType == "EnteredAddress"
+				? AddressInput.Text?.Trim() ?? ""
+				: "",
 			SameAsStart = SameAsStart,
-			DropOffAddress = EnterAddress2.Text?.Trim() ?? "",
+			DropOffAddress = SameAsStart
+				? ""
+				: EnterAddress2.Text?.Trim() ?? "",
 			DurationMinutes = duration,
 			DropOffTime = UseDropOffTime ? DropOffTimePicker.Time : null,
 			SelectedSkills = new List<string>(SelectedSkills)

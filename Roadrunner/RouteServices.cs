@@ -1,10 +1,4 @@
-namespace Roadrunner;
 
-public class RouteServices 
-{
-    public async Task<RouteResult> GetRouteAsync(LessonSettings settings)
-    {
-        
 using System;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -20,21 +14,20 @@ public class RouteService
     {
         try
         {
-            //backend
             string url = "http://localhost:5092/route";
 
-            // Send the instructor's lesson settings to the backend.
             HttpResponseMessage response =
                 await client.PostAsJsonAsync(url, settings);
 
-            // Check whether the server accepted the request.
             if (!response.IsSuccessStatusCode)
             {
+                string errorMessage =
+                    await response.Content.ReadAsStringAsync();
+
                 throw new Exception(
-                    $"Route request failed: {response.StatusCode}");
+                    $"Route request failed: {response.StatusCode}\n{errorMessage}");
             }
 
-            // Convert the JSON response into a RouteResult object.
             RouteResult? route =
                 await response.Content.ReadFromJsonAsync<RouteResult>();
 
@@ -44,15 +37,16 @@ public class RouteService
             }
 
             return route;
-            }
-            catch (HttpRequestException)
-            {
-                throw new Exception(
-                    "Unable to connect to the routing server. Check your internet connection.");
-            }
-            catch (TaskCanceledException)
-            {
-                throw new Exception("The route request timed out.");
-            }
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new Exception(
+                "Unable to connect to the routing server.", ex);
+        }
+        catch (TaskCanceledException ex)
+        {
+            throw new Exception(
+                "The routing request timed out.", ex);
+        }
     }
 }
