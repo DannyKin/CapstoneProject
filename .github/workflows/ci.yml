@@ -14,7 +14,7 @@ jobs:
           global-json-file: global.json
 
       - name: Install pinned workload set
-        run: dotnet workload update --version 9.0.305
+        run: dotnet workload update
 
       - name: Install workloads
         run: dotnet workload restore
@@ -34,7 +34,7 @@ jobs:
           global-json-file: global.json
 
       - name: Install pinned workload set
-        run: dotnet workload update --version 9.0.305
+        run: dotnet workload update
 
       - name: Install workloads
         run: dotnet workload restore
