@@ -7,39 +7,36 @@ jobs:
   build-android-windows:
     runs-on: windows-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+
+      - name: Install pinned workload set
+        run: dotnet workload update --version 9.0.305
 
       - name: Install workloads
         run: dotnet workload restore
 
-      - name: Build Android
-        run: dotnet build Roadrunner/Roadrunner.csproj -f net9.0-android -c Release
-
-      - name: Build Windows
-        run: dotnet build Roadrunner/Roadrunner.csproj -f net9.0-windows10.0.19041.0 -c Release
+      - run: dotnet build Roadrunner/Roadrunner.csproj -f net9.0-android -c Release
+      - run: dotnet build Roadrunner/Roadrunner.csproj -f net9.0-windows10.0.19041.0 -c Release
 
   build-apple:
     runs-on: macos-15
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Select Xcode 16.4
-        run: sudo xcode-select -s /Applications/Xcode_16.4.app
+      - run: sudo xcode-select -s /Applications/Xcode_16.4.app
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+
+      - name: Install pinned workload set
+        run: dotnet workload update --version 9.0.305
 
       - name: Install workloads
         run: dotnet workload restore
 
-      - name: Build Mac Catalyst
-        run: dotnet build Roadrunner/Roadrunner.csproj -f net9.0-maccatalyst -c Release
+      - run: dotnet build Roadrunner/Roadrunner.csproj -f net9.0-maccatalyst -c Release
