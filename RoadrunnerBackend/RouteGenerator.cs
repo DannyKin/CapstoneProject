@@ -5,26 +5,19 @@ using System.Linq;
 public class RouteGenerator
 {
     public List<SkillLocation> SelectCandidates(
-        List<SkillLocation> locations,
-        List<string> selectedSkills,
-        double startLatitude,
-        double startLongitude)
+    List<SkillLocation> locations,
+    List<string> selectedSkills,
+    double startLatitude,
+    double startLongitude)
     {
-        List<SkillLocation> candidates = new List<SkillLocation>();
-
-        foreach (string skill in selectedSkills) 
-        {
-           List<SkillLocation> candidates = locations
+        List<SkillLocation> candidates = locations
             .Where(location =>
                 selectedSkills.Any(skill =>
                     location.SkillTypes.Contains(skill)))
             .ToList();
 
         return candidates;
-        }
-
-       
-    }   
+    }
 
     public List<object> BuildWaypoints(
     List<SkillLocation> selectedLocations)

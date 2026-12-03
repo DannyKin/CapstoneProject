@@ -367,11 +367,12 @@
                         CornerRadius="10"/>
 
                     <Button
-                        x:Name="OneWayBtn"
+                        x:Name="OneWayBtn"  
                         Clicked="OnSkillClicked"
                         Grid.Row="2"
                         Grid.Column="0"
                         Text="One-Ways"
+                        ClassId="OneWays"
                         FontSize="13"
                         BackgroundColor="White"
                         TextColor="#256B6B"

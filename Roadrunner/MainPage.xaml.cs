@@ -143,7 +143,7 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 		
 		if (sender is Button skillButton)
 		{
-			string skillName = skillButton.Text;
+			string skillName = skillButton.ClassId ?? skillButton.Text;
 
 			if (!SelectedSkills.Contains(skillName))
 			{
