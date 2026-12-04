@@ -24,7 +24,7 @@ public partial class HomeScreen : ContentPage
 
     private async void OnLogout(object? sender, EventArgs e)
     {
-        bool confirm = await DisplayAlertAsync(
+        bool confirm = await DisplayAlert(
             "Logout",
             "Are you sure you want to log out?",
             "Yes",

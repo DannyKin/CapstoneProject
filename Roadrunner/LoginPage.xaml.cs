@@ -22,7 +22,7 @@ public partial class LoginPage : ContentPage
         catch
         {
             SignUpBtn.IsVisible = false;
-            await DisplayAlertAsync("Error",
+            await DisplayAlert("Error",
                 "Unable to access the account database.", "OK");
         }
     }
@@ -40,7 +40,7 @@ public partial class LoginPage : ContentPage
             if (string.IsNullOrWhiteSpace(email) ||
                 string.IsNullOrWhiteSpace(password))
             {
-                await DisplayAlertAsync("Login Required",
+                await DisplayAlert("Login Required",
                     "Enter your email and password.", "OK");
                 return;
             }
@@ -54,13 +54,13 @@ public partial class LoginPage : ContentPage
             }
             else
             {
-                await DisplayAlertAsync("Login Failed",
+                await DisplayAlert("Login Failed",
                     "Incorrect email or password.", "OK");
             }
         }
         catch
         {
-            await DisplayAlertAsync("Error",
+            await DisplayAlert("Error",
                 "Unable to log in. Please try again.", "OK");
         }
         finally
@@ -88,7 +88,7 @@ public partial class LoginPage : ContentPage
             if (!System.Net.Mail.MailAddress.TryCreate(email, out _)
                 || password.Length < 12)
             {
-                await DisplayAlertAsync("Invalid Information",
+                await DisplayAlert("Invalid Information",
                     "Enter a valid email and a password of at least 12 characters.",
                     "OK");
                 return;
@@ -102,19 +102,19 @@ public partial class LoginPage : ContentPage
                 SignUpBtn.IsVisible = false;
                 PasswordEntry.Text = string.Empty;
 
-                await DisplayAlertAsync("Account Created",
+                await DisplayAlert("Account Created",
                     "Your administrator account is ready. Please log in.",
                     "OK");
             }
             else
             {
-                await DisplayAlertAsync("Error",
+                await DisplayAlert("Error",
                     "Unable to create administrator account.", "OK");
             }
         }
         catch
         {
-            await DisplayAlertAsync("Error",
+            await DisplayAlert("Error",
                 "Account creation failed. Please try again.", "OK");
         }
         finally
