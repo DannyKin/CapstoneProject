@@ -204,5 +204,21 @@ public partial class MapPage : ContentPage
     private void OnRoute1Go(object sender, EventArgs e)
     {
         SelectedRoute = 1;
+        PullUpSheetGrid.IsVisible = false;
+        ActiveNavigationPage.IsVisible = true;
+    }
 
+    private void OnRoute2Go(object sender, EventArgs e)
+    {
+        SelectedRoute = 2;
+        PullUpSheetGrid.IsVisible = false;
+        ActiveNavigationPage.IsVisible = true;
+    }
+
+    private void OnRoute3Go(object sender, EventArgs e)
+    {
+        SelectedRoute = 3;
+        PullUpSheetGrid.IsVisible = false;
+        ActiveNavigationPage.IsVisible = true;
+    }
 }
