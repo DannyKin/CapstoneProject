@@ -31,6 +31,22 @@ public partial class MapPage : ContentPage
 
     private async Task CenterMapOnCurrentLocation()
     {
+        if (Settings.StartLocationType == "CurrentLocation")
+        {
+            var selectedLocation = new Location(
+                Settings.StartLatitude,
+                Settings.StartLongitude);
+
+            var selectedMapSpan = MapSpan.FromCenterAndRadius(
+                selectedLocation,
+                Distance.FromMiles(2));
+
+            FullScreenMap.MoveToRegion(selectedMapSpan);
+
+            await LoadRouteAsync();
+            return;
+        }
+
         var permission =
             await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
 
