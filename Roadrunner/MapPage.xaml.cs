@@ -1,3 +1,4 @@
+
 using Microsoft.Maui.Controls.Maps;
 using Microsoft.Maui.Maps;
 
@@ -7,115 +8,185 @@ public partial class MapPage : ContentPage
 {
     double PullUpStarting = 0;
     private int SelectedRoute;
-    private string StartLocationType;
-    private string StartAddress;
+    private LessonSettings Settings;
 
-    
-    public MapPage(string startLocationType, string startAddress)
+    public MapPage(LessonSettings settings)
     {
         InitializeComponent();
 
-        StartLocationType = startLocationType;
-        StartAddress = startAddress;
+        Settings = settings;
 
-
-        Loaded += async (s, e) => await CenterMapOnCurrentLocation();
-    }
-        private async Task CenterMapOnCurrentLocation()
+        Loaded += async (s, e) =>
         {
-            var permission = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+            if (Settings.StartLocationType == "EnteredAddress")
+            {
+                await CenterMapOnEnteredAddress();
+            }
+            else
+            {
+                await CenterMapOnCurrentLocation();
+            }
+        };
+    }
 
-            if (permission != PermissionStatus.Granted)
-                return;
+    private async Task CenterMapOnCurrentLocation()
+    {
+        var permission =
+            await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
 
-            var location = await Geolocation.Default.GetLocationAsync();
+        if (permission != PermissionStatus.Granted)
+        {
+            await DisplayAlert(
+                "Location Permission",
+                "Location permission is required to use your current location.",
+                "OK");
+            return;
+        }
+
+        try
+        {
+            var location =
+                await Geolocation.Default.GetLocationAsync();
 
             if (location == null)
+            {
+                await DisplayAlert(
+                    "Location Error",
+                    "Unable to determine your current location.",
+                    "OK");
                 return;
+            }
+
+            Settings.StartLatitude = location.Latitude;
+            Settings.StartLongitude = location.Longitude;
 
             var mapSpan = MapSpan.FromCenterAndRadius(
                 new Location(location.Latitude, location.Longitude),
                 Distance.FromMiles(2));
 
             FullScreenMap.MoveToRegion(mapSpan);
-        }
 
-        private async void OnPullUpSheetPanUpdated(object sender, PanUpdatedEventArgs e)
+            await LoadRouteAsync();
+        }
+        catch (Exception ex)
         {
-            if (e.StatusType == GestureStatus.Started)
+            await DisplayAlert(
+                "Location Error",
+                ex.Message,
+                "OK");
+        }
+    }
+
+    private async Task CenterMapOnEnteredAddress()
+    {
+        try
+        {
+            var locations =
+                await Geocoding.Default.GetLocationsAsync(
+                    Settings.StartAddress);
+
+            var location = locations?.FirstOrDefault();
+
+            if (location == null)
             {
-                PullUpStarting = PullUpSheetGrid.TranslationY;
+                await DisplayAlert(
+                    "Address Not Found",
+                    "Please enter a valid starting address.",
+                    "OK");
+                return;
             }
 
-            else if (e.StatusType == GestureStatus.Running)
+            Settings.StartLatitude = location.Latitude;
+            Settings.StartLongitude = location.Longitude;
+
+            var mapSpan = MapSpan.FromCenterAndRadius(
+                new Location(location.Latitude, location.Longitude),
+                Distance.FromMiles(2));
+
+            FullScreenMap.MoveToRegion(mapSpan);
+
+            await LoadRouteAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert(
+                "Location Error",
+                ex.Message,
+                "OK");
+        }
+    }
+
+    private async Task LoadRouteAsync()
+    {
+       
+
+        try
+        {
+            Route1ETA.Text = "Calculating route...";
+
+            RouteService routeService = new RouteService();
+
+            RouteResult route =
+                await routeService.GetRouteAsync(Settings);
+
+            double miles = route.DistanceMeters / 1609.344;
+
+            int minutes =
+                (int)Math.Ceiling(route.DurationSeconds / 60.0);
+
+            Route1ETA.Text =
+                $"{minutes} min • {miles:F1} miles";
+        }
+        catch (Exception ex)
+        {
+            Route1ETA.Text = "Route unavailable";
+
+            await DisplayAlert(
+                "Routing Error",
+                ex.Message,
+                "OK");
+        }
+    }
+
+    private async void OnPullUpSheetPanUpdated(
+        object sender,
+        PanUpdatedEventArgs e)
+    {
+        if (e.StatusType == GestureStatus.Started)
+        {
+            PullUpStarting = PullUpSheetGrid.TranslationY;
+        }
+        else if (e.StatusType == GestureStatus.Running)
+        {
+            PullUpSheetGrid.TranslationY = Math.Clamp(
+                PullUpStarting + e.TotalY,
+                -150,
+                500);
+        }
+        else if (e.StatusType == GestureStatus.Completed)
+        {
+            double CurrentPosition = PullUpSheetGrid.TranslationY;
+
+            if (CurrentPosition < -100)
             {
-                PullUpSheetGrid.TranslationY = Math.Clamp(
-                    PullUpStarting + e.TotalY,
-                    -150,
-                    500
-                );
+                await PullUpSheetGrid.TranslateTo(
+                    0, -150, 200, Easing.CubicOut);
             }
-
-            else if (e.StatusType == GestureStatus.Completed)
+            else if (CurrentPosition < 200)
             {
-                double CurrentPosition = PullUpSheetGrid.TranslationY;
-
-                if (CurrentPosition < -100)
-                {
-                    // TOP
-                    await PullUpSheetGrid.TranslateTo(
-                        0,
-                        -150,
-                        200,
-                        Easing.CubicOut
-                    );
-                }
-
-                else if (CurrentPosition < 200)
-                {
-                    // MIDDLE
-                    await PullUpSheetGrid.TranslateTo(
-                        0,
-                        100,
-                        200,
-                        Easing.CubicOut
-                    );
-                }
-
-                else
-                {
-                    // BOTTOM
-                    await PullUpSheetGrid.TranslateTo(
-                        0,
-                        500,
-                        200,
-                        Easing.CubicOut
-                    );
-                }
+                await PullUpSheetGrid.TranslateTo(
+                    0, 100, 200, Easing.CubicOut);
+            }
+            else
+            {
+                await PullUpSheetGrid.TranslateTo(
+                    0, 500, 200, Easing.CubicOut);
             }
         }
-        private void OnRoute1Go(object sender, EventArgs e)
-        {
-            SelectedRoute = 1;
+    }
 
-            PullUpSheetGrid.IsVisible = false;
-            ActiveNavigationPage.IsVisible = true;
-        }   
-
-        private void OnRoute2Go(object sender, EventArgs e)
-        {
-            SelectedRoute = 1;
-
-            PullUpSheetGrid.IsVisible = false;
-            ActiveNavigationPage.IsVisible = true;
-        }
-
-        private void OnRoute3Go(object sender, EventArgs e)
-        {
-            SelectedRoute = 1;
-
-            PullUpSheetGrid.IsVisible = false;
-            ActiveNavigationPage.IsVisible = true;
-        }
+    private void OnRoute1Go(object sender, EventArgs e)
+    {
+        SelectedRoute = 1;
 
 }
