@@ -3,6 +3,9 @@
 public partial class MainPage : ContentPage //partial means part is coming from somewhere else (XAML in this case)
 {
 	private string StartLocationType = "CurrentLocation";
+    private Location? currentGpsLocation;
+    private bool currentLocationConfirmed = false;
+
 
 
 	private bool UseDropOffTime = false;
@@ -24,9 +27,9 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 
 
     //CURRENT LOCATION BUTTON
-    private void OnCurrentLocationClicked(object? sender, EventArgs e)
+    private async void OnCurrentLocationClicked(object? sender, EventArgs e)
     {
-		StartLocationType = "CurrentLocation"; 
+		StartLocationType = "CurrentLocation";
         CurrentLocationBox.IsVisible = true;
         AddressInputBox.IsVisible = false;
 
@@ -37,6 +40,72 @@ public partial class MainPage : ContentPage //partial means part is coming from 
         EnterAddressBtn.BackgroundColor = Colors.White;
         EnterAddressBtn.TextColor = Color.FromArgb("#256B6B");
         EnterAddressBtn.BorderColor = Color.FromArgb("#256B6B");
+
+        currentGpsLocation = null;
+        currentLocationConfirmed = false;
+        CurrentLocationBox.BackgroundColor = Colors.Transparent;
+        CurrentLocationBtn.IsEnabled = false;
+        CurrentLocationDisplay.Text = "Getting current location...";
+
+        try
+        {
+            var permission = await Permissions.CheckStatusAsync<
+                Permissions.LocationWhenInUse>();
+
+            if (permission != PermissionStatus.Granted)
+            {
+                permission = await Permissions.RequestAsync<
+                    Permissions.LocationWhenInUse>();
+            }
+
+            if (permission != PermissionStatus.Granted)
+            {
+                CurrentLocationDisplay.Text = "Location permission denied";
+                return;
+            }
+
+            var request = new GeolocationRequest(
+                GeolocationAccuracy.Medium,
+                TimeSpan.FromSeconds(15));
+
+            var location = await Geolocation.Default.GetLocationAsync(request);
+
+            if (location == null)
+            {
+                CurrentLocationDisplay.Text = "Location unavailable";
+                return;
+            }
+
+            currentGpsLocation = location;
+            CurrentLocationDisplay.Text =
+                $"{location.Latitude:F6}, {location.Longitude:F6}";
+
+            try
+            {
+                var placemarks = await Geocoding.Default.GetPlacemarksAsync(
+                    location.Latitude, location.Longitude);
+
+                var place = placemarks?.FirstOrDefault();
+
+                if (place != null)
+                {
+                    var address = $"{place.Thoroughfare}, {place.Locality}, {place.AdminArea}";
+                    CurrentLocationDisplay.Text = address;
+                }
+            }
+            catch
+            {
+                // Keep GPS coordinates if address lookup fails.
+            }
+        }
+        catch (Exception)
+        {
+            CurrentLocationDisplay.Text = "Unable to retrieve location. Try again.";
+        }
+        finally
+        {
+            CurrentLocationBtn.IsEnabled = true;
+        }
     }
 
 
@@ -140,7 +209,7 @@ public partial class MainPage : ContentPage //partial means part is coming from 
     //SELECTS AND DESELECTS ANY SKILL BUTTON
 	private void OnSkillClicked(object? sender, EventArgs e)
 	{
-		
+
 		if (sender is Button skillButton)
 		{
 			string skillName = skillButton.ClassId ?? skillButton.Text;
@@ -167,7 +236,7 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 			}
 		}
 	}
-		
+
 		//OPENS AND CLOSES SAVED PARKING LOCATIONS
 		private void OnSavedLocations(object? sender, EventArgs e)
 		{
@@ -191,9 +260,19 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 		SavedLocationsBox.IsVisible = false;
 	}
 	//on plan route button navigates to map page
-	
+
 	private async void OnPlanRoute(object sender, EventArgs e)
 	{
+        if (StartLocationType == "CurrentLocation" &&
+            (currentGpsLocation == null || !currentLocationConfirmed))
+        {
+            await DisplayAlert(
+                "Starting Location",
+                "Please retrieve and select your current location.",
+                "OK");
+            return;
+        }
+
 		if (StartLocationType == "EnteredAddress" &&
 			string.IsNullOrWhiteSpace(AddressInput.Text))
 		{
@@ -237,7 +316,14 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 			SelectedSkills = new List<string>(SelectedSkills)
 		};
 
-		await Navigation.PushAsync(new MapPage(settings));
+		if (StartLocationType == "CurrentLocation" &&
+                    currentGpsLocation != null)
+                {
+                    settings.StartLatitude = currentGpsLocation.Latitude;
+                    settings.StartLongitude = currentGpsLocation.Longitude;
+                }
+
+                await Navigation.PushAsync(new MapPage(settings));
 	}
 
 
@@ -273,4 +359,26 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 
 		return (int)Math.Ceiling(timeRemaining.TotalMinutes);
 	}
+
+    private void OnConfirmCurrentLocation(object? sender, TappedEventArgs e)
+    {
+        if (currentGpsLocation == null ||
+            !CurrentLocationBtn.IsEnabled)
+            return;
+
+        StartLocationType = "CurrentLocation";
+        currentLocationConfirmed = true;
+
+        if (!CurrentLocationDisplay.Text.StartsWith("✓ "))
+        {
+            CurrentLocationDisplay.Text =
+                "✓ " + CurrentLocationDisplay.Text;
+        }
+
+        CurrentLocationBox.BackgroundColor =
+            Color.FromArgb("#E0EFEB");
+
+        CurrentLocationBox.Stroke =
+            new SolidColorBrush(Color.FromArgb("#256B6B"));
+    }
 }

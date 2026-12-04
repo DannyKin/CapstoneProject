@@ -93,6 +93,11 @@
                 Stroke="#B8C9C7"
                 StrokeThickness="1"
                 Padding="10,5">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Tapped="OnConfirmCurrentLocation"/>
+                </Border.GestureRecognizers>
+
 
                 <Grid
                     ColumnDefinitions="Auto,*"

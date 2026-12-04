@@ -31,6 +31,22 @@ public partial class MapPage : ContentPage
 
     private async Task CenterMapOnCurrentLocation()
     {
+        if (Settings.StartLocationType == "CurrentLocation")
+        {
+            var selectedLocation = new Location(
+                Settings.StartLatitude,
+                Settings.StartLongitude);
+
+            var selectedMapSpan = MapSpan.FromCenterAndRadius(
+                selectedLocation,
+                Distance.FromMiles(2));
+
+            FullScreenMap.MoveToRegion(selectedMapSpan);
+
+            await LoadRouteAsync();
+            return;
+        }
+
         var permission =
             await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
 
@@ -188,5 +204,21 @@ public partial class MapPage : ContentPage
     private void OnRoute1Go(object sender, EventArgs e)
     {
         SelectedRoute = 1;
+        PullUpSheetGrid.IsVisible = false;
+        ActiveNavigationPage.IsVisible = true;
+    }
 
+    private void OnRoute2Go(object sender, EventArgs e)
+    {
+        SelectedRoute = 2;
+        PullUpSheetGrid.IsVisible = false;
+        ActiveNavigationPage.IsVisible = true;
+    }
+
+    private void OnRoute3Go(object sender, EventArgs e)
+    {
+        SelectedRoute = 3;
+        PullUpSheetGrid.IsVisible = false;
+        ActiveNavigationPage.IsVisible = true;
+    }
 }
