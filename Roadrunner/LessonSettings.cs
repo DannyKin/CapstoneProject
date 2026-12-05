@@ -15,6 +15,8 @@ public class LessonSettings
 
     public TimeSpan? DropOffTime { get; set; }
 
+    public List<string> AdditionalStops { get; set; } = new();
+
     public List<string> SelectedSkills { get; set; } = new();
 
     public double StartLatitude { get; set; }

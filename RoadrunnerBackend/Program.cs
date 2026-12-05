@@ -1,15 +1,17 @@
+using Microsoft.Extensions.Caching.Memory;
 
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
-//what i want this page to do: 
-//Validate the lesson settings. Determine the start and destination. 
+//what i want this page to do:
+//Validate the lesson settings. Determine the start and destination.
 //Call SkillFinder to discover roads.all RouteGenerator to select candidates.
 //Prepare the intermediate waypoints.Build the Google Routes request.
 //Send the request and return the route.
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpClient();
+builder.Services.AddMemoryCache();
 
 var app = builder.Build();
 
@@ -24,7 +26,8 @@ app.MapGet("/health", () => new
 app.MapPost("/route", async (
     LessonRequest settings,
     IHttpClientFactory httpClientFactory,
-    IConfiguration config) =>
+    IConfiguration config,
+    IMemoryCache cache) =>
 {   // If both entered addresses match treat it as Same as Start.
     if (!settings.SameAsStart &&
         !string.IsNullOrWhiteSpace(settings.StartAddress) &&
@@ -41,7 +44,7 @@ app.MapPost("/route", async (
     if (string.IsNullOrWhiteSpace(apiKey))
         return Results.Problem("Google API key is not configured.");
 
-    
+
     if (!settings.SameAsStart &&
     string.IsNullOrWhiteSpace(settings.DropOffAddress))
     {
@@ -77,10 +80,10 @@ app.MapPost("/route", async (
         return Results.BadRequest("Starting location is missing.");
     }
 
-    
+
     object destination;
-    
-    
+
+
 
     if (settings.SameAsStart)
     {
@@ -97,10 +100,10 @@ app.MapPost("/route", async (
         if (settings.DurationMinutes is null or <= 0)
             return Results.BadRequest("Select a lesson duration.");
 
-        
-        
 
-    
+
+
+
 
         destination = new
         {
@@ -122,23 +125,44 @@ app.MapPost("/route", async (
         };
     }
 
-    
+
 
 
         var overpassClient = httpClientFactory.CreateClient();
         overpassClient.Timeout = TimeSpan.FromSeconds(10);
-        var client = httpClientFactory.CreateClient();  
+        var client = httpClientFactory.CreateClient();
         SkillFinder skillFinder = new SkillFinder(overpassClient);
 
         List<SkillLocation> locations;
 
         try
         {
-            locations = await skillFinder.FindSkillLocationsAsync(
-                settings.StartLongitude,
-                settings.StartLatitude,
-                settings.SelectedSkills,
-                settings.DurationMinutes ?? 60);
+            string cacheKey = FormattableString.Invariant(
+                $"skills:{settings.StartLatitude:R}:{settings.StartLongitude:R}:{settings.DurationMinutes ?? 60}:")
+                + string.Join(",", settings.SelectedSkills.OrderBy(x => x));
+
+            if (cache.TryGetValue<List<SkillLocation>>(
+                cacheKey, out var cachedLocations)
+                && cachedLocations != null)
+            {
+                locations = cachedLocations;
+                Console.WriteLine("Using cached road skill locations.");
+            }
+            else
+            {
+                locations = await skillFinder.FindSkillLocationsAsync(
+                    settings.StartLongitude,
+                    settings.StartLatitude,
+                    settings.SelectedSkills,
+                    settings.DurationMinutes ?? 60);
+
+                cache.Set(
+                    cacheKey,
+                    locations,
+                    TimeSpan.FromMinutes(15));
+
+                Console.WriteLine("Road skill locations cached.");
+            }
         }
         catch (HttpRequestException ex)
         {
@@ -148,7 +172,7 @@ app.MapPost("/route", async (
                 "Roadrunner couldn't retrieve road skill locations. Please try again later.",
                 statusCode: 503);
         }
-        
+
         catch (TaskCanceledException)
         {
             return Results.Problem(
@@ -156,7 +180,7 @@ app.MapPost("/route", async (
                 statusCode: 503);
         }
         RouteGenerator routeGenerator = new RouteGenerator();
-        
+
         List<SkillLocation> uniqueLocations =
             routeGenerator.GroupRoundabouts(locations);
         Console.WriteLine($"Unique locations after grouping: {uniqueLocations.Count}");
@@ -175,6 +199,24 @@ app.MapPost("/route", async (
         }
         List<object> intermediateWaypoints =
             routeGenerator.BuildWaypoints(candidates);
+
+        foreach (var stop in settings.AdditionalStops)
+        {
+            if (!string.IsNullOrWhiteSpace(stop))
+            {
+                intermediateWaypoints.Add(new
+                {
+                    address = stop.Trim()
+                });
+            }
+        }
+
+        if (intermediateWaypoints.Count > 25)
+        {
+            return Results.BadRequest(
+                "Too many intermediate stops.");
+        }
+
             Console.WriteLine($"Road locations found: {locations.Count}");
             Console.WriteLine($"Candidates selected: {candidates.Count}");
             Console.WriteLine($"Waypoints sent to Google: {intermediateWaypoints.Count}");
@@ -223,7 +265,7 @@ app.MapPost("/route", async (
                     "Google could not calculate a route for these locations.");
             }
 
-          
+
 
             var route = routes[0];
 
@@ -271,5 +313,7 @@ app.MapPost("/route", async (
         public bool SameAsStart { get; set; }
         public string DropOffAddress { get; set; } = "";
         public int? DurationMinutes { get; set; }
+        public List<string> AdditionalStops { get; set; } = new();
+
         public List<string> SelectedSkills { get; set; } = new List<string>();
     }
