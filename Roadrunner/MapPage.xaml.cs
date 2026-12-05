@@ -2,7 +2,7 @@
 using Microsoft.Maui.Controls.Maps;
 using Microsoft.Maui.Maps;
 
-namespace Roadrunner; 
+namespace Roadrunner;
 
 public partial class MapPage : ContentPage
 {
@@ -134,7 +134,7 @@ public partial class MapPage : ContentPage
 
     private async Task LoadRouteAsync()
     {
-       
+
 
         try
         {
@@ -221,4 +221,96 @@ public partial class MapPage : ContentPage
         PullUpSheetGrid.IsVisible = false;
         ActiveNavigationPage.IsVisible = true;
     }
+
+    private async void OnAddStop(object? sender, EventArgs e)
+    {
+        string? address = await DisplayPromptAsync(
+            "Add Stop",
+            "Enter the address of the additional stop.",
+            "Add",
+            "Cancel",
+            placeholder: "Street address, city, state");
+
+        if (address == null)
+            return;
+
+        address = address.Trim();
+
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            await DisplayAlert(
+                "Missing Address",
+                "Please enter a stop address.",
+                "OK");
+            return;
+        }
+
+        if (Settings.AdditionalStops.Any(stop =>
+            string.Equals(stop, address,
+                StringComparison.OrdinalIgnoreCase)))
+        {
+            await DisplayAlert(
+                "Duplicate Stop",
+                "This stop has already been added.",
+                "OK");
+            return;
+        }
+
+        try
+        {
+            var locations = await Geocoding.Default
+                .GetLocationsAsync(address);
+
+            var location = locations?.FirstOrDefault();
+
+            if (location == null)
+            {
+                await DisplayAlert(
+                    "Invalid Address",
+                    "Please enter a valid stop address.",
+                    "OK");
+                return;
+            }
+
+            Settings.AdditionalStops.Add(address);
+
+            FullScreenMap.Pins.Add(new Pin
+            {
+                Label = $"Stop {Settings.AdditionalStops.Count}",
+                Address = address,
+                Location = location,
+                Type = PinType.Place
+            });
+
+            await DisplayAlert(
+                "Stop Added",
+                "The stop has been added to your lesson.",
+                "OK");
+
+            await LoadRouteAsync();
+        }
+        catch (Exception)
+        {
+            await DisplayAlert(
+                "Address Verification Failed",
+                "Check the address and your internet connection.",
+                "OK");
+        }
+    }
+
+
+    private void OnLessonDrawerTapped(
+        object? sender, TappedEventArgs e)
+    {
+        LessonDrawerControls.IsVisible =
+            !LessonDrawerControls.IsVisible;
+    }
+
+    private void OnLessonDrawerSwiped(
+        object? sender, SwipedEventArgs e)
+    {
+        LessonDrawerControls.IsVisible =
+            e.Direction == SwipeDirection.Up;
+    }
+
 }

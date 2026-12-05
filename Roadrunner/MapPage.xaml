@@ -3,9 +3,9 @@
 <ContentPage
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:maps="clr-namespace:Microsoft.Maui.Controls.Maps;assembly=Microsoft.Maui.Controls.Maps" 
+    xmlns:maps="clr-namespace:Microsoft.Maui.Controls.Maps;assembly=Microsoft.Maui.Controls.Maps"
     x:Class="Roadrunner.MapPage"
-    BackgroundColor="#F7F9F8"> 
+    BackgroundColor="#F7F9F8">
 
     <Grid>
 
@@ -31,7 +31,7 @@
                 StrokeThickness="1"
                 Padding="20">
 
-                
+
                 <Border.GestureRecognizers>
                     <PanGestureRecognizer
                         PanUpdated="OnPullUpSheetPanUpdated"/>
@@ -60,7 +60,7 @@
                         HeightRequest="55"
                         RowDefinitions="Auto,Auto">
 
-                        
+
                         <!--LITTLE GRAY HANDLE-->
                         <Border
                             Grid.Row="0"
@@ -91,6 +91,7 @@
                     <!--ADD STOP-->
                     <Button
                         x:Name="AddStopBtn"
+                    Clicked="OnAddStop"
                         Grid.Row="1"
                         Text="ADD STOP"
                         FontSize="14"
@@ -493,20 +494,37 @@
         <VerticalStackLayout
             Spacing="12">
 
+
             <!--BOTTOM DRAWER HANDLE-->
-            <Border
-                WidthRequest="45"
-                HeightRequest="5"
-                BackgroundColor="#B8C9C7"
-                StrokeThickness="0"
-                HorizontalOptions="Center">
+            <Grid HeightRequest="30"
+                  HorizontalOptions="Fill">
 
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="3"/>
-                </Border.StrokeShape>
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Tapped="OnLessonDrawerTapped"/>
+                    <SwipeGestureRecognizer
+                        Direction="Up"
+                        Swiped="OnLessonDrawerSwiped"/>
+                    <SwipeGestureRecognizer
+                        Direction="Down"
+                        Swiped="OnLessonDrawerSwiped"/>
+                </Grid.GestureRecognizers>
 
-            </Border>
+                <Border
+                    WidthRequest="45"
+                    HeightRequest="5"
+                    BackgroundColor="#B8C9C7"
+                    StrokeThickness="0"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center"
+                    InputTransparent="True">
 
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="3"/>
+                    </Border.StrokeShape>
+
+                </Border>
+            </Grid>
 
             <!--LESSON TIME-->
             <Grid
@@ -566,6 +584,7 @@
 
                 <Button
                     x:Name="NavigationAddStopBtn"
+                    Clicked="OnAddStop"
                     Text="ADD STOP"
                     FontSize="14"
                     BackgroundColor="#256B6B"
