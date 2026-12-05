@@ -260,7 +260,126 @@ app.MapPost("/route", async (
                 statusCode: 503);
         }
     });
+string? testApiKey =
+    app.Configuration["GoogleRoutes:ApiKey"];
 
+if (string.IsNullOrWhiteSpace(testApiKey))
+{
+    Console.WriteLine("Google API key is missing.");
+}
+else
+{
+    using HttpClient testClient = new();
+    using HttpClient overpassTestClient = new();
+
+    SkillFinder testSkillFinder = new(overpassTestClient);
+    RouteGenerator testGenerator = new();
+    SkillCatalog testCatalog = new();
+
+    RouteMatrixService matrixService = new(
+        testClient,
+        testApiKey);
+
+    SkillLocation pickup = new()
+    {
+        LocationName = "Pickup",
+        latitude = 44.6497,
+        longitude = -93.2427
+    };
+
+    SkillLocation dropOff = new()
+    {
+        LocationName = "Drop-off",
+        latitude = pickup.latitude,
+        longitude = pickup.longitude
+    };
+
+    List<string> selectedSkills = new()
+    {
+        "Roundabouts"
+    };
+
+    List<SkillLocation> locations =
+        await testSkillFinder.FindSkillLocationsAsync(
+            pickup.longitude,
+            pickup.latitude,
+            selectedSkills,
+            120);
+
+    List<SkillLocation> uniqueLocations =
+        testGenerator.GroupRoundabouts(locations);
+
+    List<SkillLocation> candidates =
+        testGenerator.SelectCandidates(
+            uniqueLocations,
+            selectedSkills,
+            pickup.latitude,
+            pickup.longitude);
+
+    List<SkillLocation> filteredCandidates =
+        testGenerator.FilterCandidates(
+            candidates,
+            selectedSkills,
+            pickup,
+            dropOff);
+
+    Console.WriteLine($"Locations found: {locations.Count}");
+    Console.WriteLine($"Unique locations: {uniqueLocations.Count}");
+    Console.WriteLine($"Filtered candidates: {filteredCandidates.Count}");
+
+    List<SkillLocation> allLocations = new()
+    {
+        pickup
+    };
+
+    allLocations.AddRange(filteredCandidates);
+    allLocations.Add(dropOff);
+
+    var testSegments =
+        await matrixService.GetRouteSegments(allLocations);
+
+    // Pickup and drop-off are at the same coordinates
+    testSegments[(pickup, dropOff)] = new RouteSegment
+    {
+        TravelMinutes = 0,
+        FreewayMinutes = 0
+    };
+
+    Console.WriteLine($"Matrix segments: {testSegments.Count}");
+
+    List<SkillLocation> testRoute =
+        testGenerator.GenerateLessonRoute(
+            pickup,
+            dropOff,
+            filteredCandidates,
+            selectedSkills,
+            testSegments,
+            testCatalog.Requirements,
+            120,
+            5);
+
+    Console.WriteLine("GENERATED REAL LESSON ROUTE:");
+
+    double totalMinutes = 0;
+
+    for (int i = 0; i < testRoute.Count; i++)
+    {
+        SkillLocation location = testRoute[i];
+
+        Console.WriteLine(
+            $"{location.LocationName} " +
+            $"({location.latitude}, {location.longitude})");
+
+        if (i > 0)
+        {
+            totalMinutes +=
+                testSegments[(testRoute[i - 1], location)]
+                    .TravelMinutes;
+        }
+    }
+
+    Console.WriteLine($"Total driving time: {totalMinutes:F2} minutes");
+}
     app.Run();
 
     public class LessonRequest
