@@ -2,7 +2,7 @@
 using Microsoft.Maui.Controls.Maps;
 using Microsoft.Maui.Maps;
 
-namespace Roadrunner;
+namespace Roadrunner; 
 
 public partial class MapPage : ContentPage
 {
@@ -189,23 +189,4 @@ public partial class MapPage : ContentPage
     {
         SelectedRoute = 1;
 
-        PullUpSheetGrid.IsVisible = false;
-        ActiveNavigationPage.IsVisible = true;
-    }
-
-    private void OnRoute2Go(object sender, EventArgs e)
-    {
-        SelectedRoute = 2;
-
-        PullUpSheetGrid.IsVisible = false;
-        ActiveNavigationPage.IsVisible = true;
-    }
-
-    private void OnRoute3Go(object sender, EventArgs e)
-    {
-        SelectedRoute = 3;
-
-        PullUpSheetGrid.IsVisible = false;
-        ActiveNavigationPage.IsVisible = true;
-    }
 }
