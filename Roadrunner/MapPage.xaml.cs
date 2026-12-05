@@ -313,4 +313,66 @@ public partial class MapPage : ContentPage
             e.Direction == SwipeDirection.Up;
     }
 
+
+    private readonly List<string> evaluationNotes = new();
+
+    private async void OnAddEvaluationNote(
+        object? sender, EventArgs e)
+    {
+        string? note = await DisplayPromptAsync(
+            "Student Evaluation",
+            "Enter an observation about the student's driving.",
+            "Save Note",
+            "Cancel",
+            placeholder: "Enter evaluation note",
+            maxLength: 500);
+
+        if (note == null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(note))
+        {
+            await DisplayAlert(
+                "Missing Note",
+                "Please enter an evaluation note.",
+                "OK");
+            return;
+        }
+
+        evaluationNotes.Add(
+            $"{DateTime.Now:h:mm tt} - {note.Trim()}");
+
+        await DisplayAlert(
+            "Note Saved",
+            $"Evaluation note saved. Total notes: {evaluationNotes.Count}",
+            "OK");
+    }
+
+
+    private async void OnEndRoute(
+        object? sender, EventArgs e)
+    {
+        bool confirmed = await DisplayAlert(
+            "End Lesson",
+            "Are you sure you want to end this driving lesson?",
+            "End Lesson",
+            "Continue Lesson");
+
+        if (!confirmed)
+            return;
+
+        string summary = evaluationNotes.Count == 0
+            ? "No evaluation notes were recorded."
+            : string.Join("\n\n", evaluationNotes);
+
+        await DisplayAlert(
+            "Student Evaluation Summary",
+            $"Lesson completed.\n\nTotal notes: {evaluationNotes.Count}\n\n{summary}",
+            "Finish");
+
+        evaluationNotes.Clear();
+
+        await Navigation.PopAsync();
+    }
+
 }

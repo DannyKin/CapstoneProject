@@ -593,6 +593,7 @@
 
                 <Button
                     x:Name="AddEvaluationNoteBtn"
+                    Clicked="OnAddEvaluationNote"
                     Text="ADD EVALUATION NOTE"
                     FontSize="14"
                     BackgroundColor="#256B6B"
@@ -601,6 +602,7 @@
 
                 <Button
                     x:Name="EndRouteBtn"
+                    Clicked="OnEndRoute"
                     Text="END ROUTE"
                     FontSize="14"
                     BackgroundColor="White"
