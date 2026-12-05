@@ -301,7 +301,23 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 			return;
 		}
 
-		LessonSettings settings = new LessonSettings
+		if (StartLocationType == "EnteredAddress")
+                {
+                    if (!await ValidateAddressAsync(
+                        AddressInput.Text?.Trim() ?? "",
+                        "starting"))
+                        return;
+                }
+
+                if (!SameAsStart)
+                {
+                    if (!await ValidateAddressAsync(
+                        EnterAddress2.Text?.Trim() ?? "",
+                        "drop-off"))
+                        return;
+                }
+
+                LessonSettings settings = new LessonSettings
 		{
 			StartLocationType = StartLocationType,
 			StartAddress = StartLocationType == "EnteredAddress"
@@ -328,7 +344,36 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 
 
 
-	private int? GetLessonDuration()
+	private async Task<bool> ValidateAddressAsync(
+            string address, string addressType)
+        {
+            try
+            {
+                var locations = await Geocoding.Default
+                    .GetLocationsAsync(address);
+
+                if (locations != null && locations.Any())
+                    return true;
+
+                await DisplayAlert(
+                    "Invalid Address",
+                    $"Please enter a valid {addressType} address.",
+                    "OK");
+
+                return false;
+            }
+            catch (Exception)
+            {
+                await DisplayAlert(
+                    "Address Verification Failed",
+                    $"Could not verify the {addressType} address. Check the address and your internet connection.",
+                    "OK");
+
+                return false;
+            }
+        }
+
+        private int? GetLessonDuration()
 	{
 		switch (LessonDurationMenu.SelectedIndex)
 		{
