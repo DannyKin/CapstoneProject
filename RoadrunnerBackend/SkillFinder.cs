@@ -101,21 +101,40 @@ public class SkillFinder
 
             List<string> skillTypes = new List<string>();
 
-            if (tags.TryGetProperty("junction", out JsonElement junction) &&
-                junction.GetString() == "roundabout")
+            bool isRoundabout =
+                tags.TryGetProperty("junction", out JsonElement junction) &&
+                junction.GetString() == "roundabout";
+
+            string highwayType =
+                tags.TryGetProperty("highway", out JsonElement highway)
+                    ? highway.GetString() ?? ""
+                    : "";
+
+            bool isFreeway = highwayType == "motorway";
+
+            bool isFreewayRamp = highwayType == "motorway_link";
+
+            bool isOneWay =
+                tags.TryGetProperty("oneway", out JsonElement oneway) &&
+                oneway.GetString() == "yes";
+
+            if (isRoundabout)
             {
                 skillTypes.Add("Roundabouts");
             }
-            if (tags.TryGetProperty("oneway", out JsonElement oneway) &&
-                    oneway.GetString() == "yes")
+            else if (isFreeway)
             {
-                skillTypes.Add("OneWays") ;
+                skillTypes.Add("Freeway");
             }
-            if (tags.TryGetProperty("highway", out JsonElement highway) &&
-                    highway.GetString() == "motorway")
+            else if (isOneWay && !isFreewayRamp &&
+                    (highwayType == "residential" ||
+                    highwayType == "primary" ||
+                    highwayType == "secondary" ||
+                    highwayType == "tertiary" ||
+                    highwayType == "unclassified"))
             {
-                skillTypes.Add("Freeway") ;
-            }
+                skillTypes.Add("OneWays");
+            }            
             if (skillTypes.Count > 0)
             {
                 locations.Add(new SkillLocation
