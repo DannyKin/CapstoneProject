@@ -9,6 +9,8 @@ public partial class MapPage : ContentPage
 {
     double PullUpStarting = 0;
     private int SelectedRoute;
+    private bool routeAvailable;
+    private bool routeLoading;
     private LessonSettings Settings;
 
     public MapPage(LessonSettings settings)
@@ -16,6 +18,14 @@ public partial class MapPage : ContentPage
         InitializeComponent();
 
         Settings = settings;
+
+        Route1GoBtn.IsEnabled = false;
+        Route2GoBtn.IsEnabled = false;
+        Route3GoBtn.IsEnabled = false;
+
+        Route1ETA.Text = "Calculating route...";
+        Route2ETA.Text = "Not available";
+        Route3ETA.Text = "Not available";
 
         Loaded += async (s, e) =>
         {
@@ -133,9 +143,30 @@ public partial class MapPage : ContentPage
         }
     }
 
-    private async Task LoadRouteAsync()
-    {
 
+
+    private async void OnRetryRoute(
+        object? sender, EventArgs e)
+    {
+        if (routeLoading)
+            return;
+
+        await LoadRouteAsync();
+    }
+
+    private async Task<bool> LoadRouteAsync()
+    {
+        if (routeLoading)
+            return false;
+
+        routeLoading = true;
+        RetryRouteBtn.IsVisible = false;
+        RetryRouteBtn.IsEnabled = false;
+        Route1GoBtn.IsVisible = true;
+        routeAvailable = false;
+        Route1GoBtn.IsEnabled = false;
+        AddStopBtn.IsEnabled = false;
+        NavigationAddStopBtn.IsEnabled = false;
 
         try
         {
@@ -146,6 +177,12 @@ public partial class MapPage : ContentPage
             RouteResult route =
                 await routeService.GetRouteAsync(Settings);
 
+            if (route.DistanceMeters <= 0 ||
+                route.DurationSeconds <= 0)
+            {
+                throw new Exception("Invalid route result.");
+            }
+
             double miles = route.DistanceMeters / 1609.344;
 
             int minutes =
@@ -153,15 +190,50 @@ public partial class MapPage : ContentPage
 
             Route1ETA.Text =
                 $"{minutes} min • {miles:F1} miles";
+
+            routeAvailable = true;
+            return true;
         }
         catch (Exception ex)
         {
             Route1ETA.Text = "Route unavailable";
 
+            System.Diagnostics.Debug.WriteLine(ex);
+
+            string message =
+                "Unable to generate a route. Check your connection, "
+                + "lesson settings and selected driving skills, "
+                + "then try again.";
+
+            if (ex.Message.Contains("Unable to connect"))
+            {
+                message =
+                    "The routing server is unavailable. "
+                    + "Please check your connection and try again.";
+            }
+            else if (ex.Message.Contains("timed out"))
+            {
+                message =
+                    "Route generation took too long. "
+                    + "Please try again.";
+            }
+
             await DisplayAlert(
-                "Routing Error",
-                ex.Message,
+                "Route Unavailable",
+                message,
                 "OK");
+
+            return false;
+        }
+        finally
+        {
+            routeLoading = false;
+            Route1GoBtn.IsEnabled = routeAvailable;
+            Route1GoBtn.IsVisible = routeAvailable;
+            RetryRouteBtn.IsVisible = !routeAvailable;
+            RetryRouteBtn.IsEnabled = !routeAvailable;
+            AddStopBtn.IsEnabled = true;
+            NavigationAddStopBtn.IsEnabled = true;
         }
     }
 
@@ -204,26 +276,33 @@ public partial class MapPage : ContentPage
 
     private void OnRoute1Go(object sender, EventArgs e)
     {
+        if (!routeAvailable || routeLoading)
+            return;
+
         SelectedRoute = 1;
         PullUpSheetGrid.IsVisible = false;
         ActiveNavigationPage.IsVisible = true;
         StartLessonTimer();
     }
 
-    private void OnRoute2Go(object sender, EventArgs e)
+
+    private async void OnRoute2Go(
+        object sender, EventArgs e)
     {
-        SelectedRoute = 2;
-        PullUpSheetGrid.IsVisible = false;
-        ActiveNavigationPage.IsVisible = true;
-        StartLessonTimer();
+        await DisplayAlert(
+            "Route Unavailable",
+            "This route option is not currently available.",
+            "OK");
     }
 
-    private void OnRoute3Go(object sender, EventArgs e)
+
+    private async void OnRoute3Go(
+        object sender, EventArgs e)
     {
-        SelectedRoute = 3;
-        PullUpSheetGrid.IsVisible = false;
-        ActiveNavigationPage.IsVisible = true;
-        StartLessonTimer();
+        await DisplayAlert(
+            "Route Unavailable",
+            "This route option is not currently available.",
+            "OK");
     }
 
     private async void OnAddStop(object? sender, EventArgs e)
@@ -276,7 +355,34 @@ public partial class MapPage : ContentPage
                 return;
             }
 
+
+            bool previousRouteAvailable = routeAvailable;
+            string previousETA = Route1ETA.Text ?? "";
+
             Settings.AdditionalStops.Add(address);
+
+            bool updated = await LoadRouteAsync();
+
+            if (!updated)
+            {
+                Settings.AdditionalStops.Remove(address);
+
+                routeAvailable = previousRouteAvailable;
+                Route1ETA.Text = previousETA;
+                Route1GoBtn.IsEnabled = routeAvailable;
+                Route1GoBtn.IsVisible = routeAvailable;
+                RetryRouteBtn.IsVisible = !routeAvailable;
+                RetryRouteBtn.IsEnabled = !routeAvailable;
+
+                await DisplayAlert(
+                    "Stop Not Added",
+                    "The route could not be updated. "
+                    + "Your previous route has been preserved. "
+                    + "You can try adding the stop again.",
+                    "OK");
+
+                return;
+            }
 
             FullScreenMap.Pins.Add(new Pin
             {
@@ -288,10 +394,8 @@ public partial class MapPage : ContentPage
 
             await DisplayAlert(
                 "Stop Added",
-                "The stop has been added to your lesson.",
+                "The stop has been added and the route updated.",
                 "OK");
-
-            await LoadRouteAsync();
         }
         catch (Exception)
         {
