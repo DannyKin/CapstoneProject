@@ -537,7 +537,7 @@
 
                     <Label
                         x:Name="LessonEndTime"
-                        Text="10:30"
+                        Text="--:--"
                         FontFamily="OpenSansSemibold"
                         FontSize="20"
                         TextColor="#174F52"
@@ -559,7 +559,7 @@
 
                     <Label
                         x:Name="LessonMinutesLeft"
-                        Text="37"
+                        Text="--"
                         FontFamily="OpenSansSemibold"
                         FontSize="20"
                         TextColor="#174F52"

@@ -1,3 +1,4 @@
+using Microsoft.Maui.Dispatching;
 
 using Microsoft.Maui.Controls.Maps;
 using Microsoft.Maui.Maps;
@@ -206,6 +207,7 @@ public partial class MapPage : ContentPage
         SelectedRoute = 1;
         PullUpSheetGrid.IsVisible = false;
         ActiveNavigationPage.IsVisible = true;
+        StartLessonTimer();
     }
 
     private void OnRoute2Go(object sender, EventArgs e)
@@ -213,6 +215,7 @@ public partial class MapPage : ContentPage
         SelectedRoute = 2;
         PullUpSheetGrid.IsVisible = false;
         ActiveNavigationPage.IsVisible = true;
+        StartLessonTimer();
     }
 
     private void OnRoute3Go(object sender, EventArgs e)
@@ -220,6 +223,7 @@ public partial class MapPage : ContentPage
         SelectedRoute = 3;
         PullUpSheetGrid.IsVisible = false;
         ActiveNavigationPage.IsVisible = true;
+        StartLessonTimer();
     }
 
     private async void OnAddStop(object? sender, EventArgs e)
@@ -361,6 +365,8 @@ public partial class MapPage : ContentPage
         if (!confirmed)
             return;
 
+        StopLessonTimer();
+
         string summary = evaluationNotes.Count == 0
             ? "No evaluation notes were recorded."
             : string.Join("\n\n", evaluationNotes);
@@ -373,6 +379,99 @@ public partial class MapPage : ContentPage
         evaluationNotes.Clear();
 
         await Navigation.PopAsync();
+    }
+
+
+    private IDispatcherTimer? lessonTimer;
+    private DateTime lessonDeadline;
+    private bool lessonTimerStarted;
+    private bool expirationNotified;
+
+    private void StartLessonTimer()
+    {
+        if (lessonTimerStarted)
+            return;
+
+        lessonTimerStarted = true;
+        expirationNotified = false;
+
+        if (Settings.DropOffTime.HasValue)
+        {
+            lessonDeadline = DateTime.Today
+                .Add(Settings.DropOffTime.Value);
+        }
+        else
+        {
+            lessonDeadline = DateTime.Now.AddMinutes(
+                Settings.DurationMinutes ?? 60);
+        }
+
+        LessonEndTime.Text =
+            lessonDeadline.ToString("h:mm tt");
+
+        lessonTimer = Dispatcher.CreateTimer();
+        lessonTimer.Interval = TimeSpan.FromSeconds(1);
+        lessonTimer.Tick += OnLessonTimerTick;
+        lessonTimer.Start();
+
+        OnLessonTimerTick(this, EventArgs.Empty);
+    }
+
+    private async void OnLessonTimerTick(
+        object? sender, EventArgs e)
+    {
+        TimeSpan remaining =
+            lessonDeadline - DateTime.Now;
+
+        int minutes = Math.Max(
+            0, (int)Math.Ceiling(remaining.TotalMinutes));
+
+        LessonMinutesLeft.Text = minutes.ToString();
+
+        if (remaining <= TimeSpan.Zero &&
+            !expirationNotified)
+        {
+            expirationNotified = true;
+            StopLessonTimer();
+
+            await DisplayAlert(
+                "Lesson Time Complete",
+                "The scheduled lesson time has ended.",
+                "OK");
+        }
+    }
+
+    private void StopLessonTimer()
+    {
+        if (lessonTimer != null)
+        {
+            lessonTimer.Stop();
+            lessonTimer.Tick -= OnLessonTimerTick;
+            lessonTimer = null;
+        }
+    }
+
+    protected override void OnDisappearing()
+    {
+        StopLessonTimer();
+        base.OnDisappearing();
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+
+        if (lessonTimerStarted &&
+            !expirationNotified &&
+            lessonTimer == null)
+        {
+            lessonTimer = Dispatcher.CreateTimer();
+            lessonTimer.Interval = TimeSpan.FromSeconds(1);
+            lessonTimer.Tick += OnLessonTimerTick;
+            lessonTimer.Start();
+
+            OnLessonTimerTick(this, EventArgs.Empty);
+        }
     }
 
 }
