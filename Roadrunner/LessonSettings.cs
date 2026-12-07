@@ -8,6 +8,10 @@ public class LessonSettings
     public string DropOffAddress { get; set; } = "";
     public int? DurationMinutes { get; set; }
     public TimeSpan? DropOffTime { get; set; }
+    public List<string> AdditionalStops { get; set; } = new();
+    public List<RouteWaypoint> AlongRouteStops { get; set; } = new();
+    public RouteWaypoint? UrgentStop { get; set; }
+    public Dictionary<string, double> CompletedPractice { get; set; } = new();
     public List<string> SelectedSkills { get; set; } = new();
     public double StartLatitude { get; set; }
     public double StartLongitude { get; set; }

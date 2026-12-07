@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <!--tells computer what kind of text doc its reading-->
 <!--content page is one page /screen of app-->
 
@@ -93,6 +93,11 @@
                 Stroke="#B8C9C7"
                 StrokeThickness="1"
                 Padding="10,5">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Tapped="OnConfirmCurrentLocation"/>
+                </Border.GestureRecognizers>
+
 
                 <Grid
                     ColumnDefinitions="Auto,*"
@@ -333,7 +338,6 @@
                         Grid.Row="0"
                         Grid.Column="1"
                         Text="Freeway"
-                        ClassId="Freeway"
                         FontSize="13"
                         BackgroundColor="White"
                         TextColor="#256B6B"
@@ -388,7 +392,6 @@
                         Grid.Row="2"
                         Grid.Column="1"
                         Text="Roundabouts"
-                        ClassId="Roundabouts"
                         FontSize="13"
                         BackgroundColor="White"
                         TextColor="#256B6B"
@@ -456,7 +459,7 @@
                         CornerRadius="10"/>
 
                     <Button
-                        Text="Find Parking Along Route"
+                        Text="Enter Parking Address"
                         x:Name="FindParkingBtn"
                         Clicked="OnFindParking"
                         FontSize="14"
@@ -497,7 +500,7 @@
                 </Border>
                     
 
-            <HorizontalStackLayout Spacing="12">
+            <HorizontalStackLayout Spacing="10">
                 <Label Text="Fill remaining lesson time" VerticalOptions="Center" TextColor="#253333" />
                 <Switch x:Name="FillTimeControl" />
             </HorizontalStackLayout>

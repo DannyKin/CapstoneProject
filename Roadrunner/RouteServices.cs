@@ -6,11 +6,12 @@ namespace Roadrunner;
 public class RouteService
 {
     private static readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(90) };
-    public async Task<RouteResponse> GetRouteAsync(LessonSettings settings)
+    public async Task<RouteResponse> GetRouteAsync(LessonSettings settings, bool replan = false)
     {
         // Local Mac/iOS simulator development. Android emulator uses its host alias.
         string host = DeviceInfo.Platform == DevicePlatform.Android ? "10.0.2.2" : "localhost";
-        using var response = await client.PostAsJsonAsync($"http://{host}:5092/route", settings);
+        string endpoint = replan ? "replan" : "route";
+        using var response = await client.PostAsJsonAsync($"http://{host}:5092/{endpoint}", settings);
         if (!response.IsSuccessStatusCode)
         {
             string detail = await response.Content.ReadAsStringAsync();

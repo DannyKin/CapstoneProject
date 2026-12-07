@@ -8,6 +8,7 @@ public class RouteResult
     public int DistanceMeters { get; set; }
     public int DurationSeconds { get; set; }
     public int TotalPlannedSeconds { get; set; }
+    public double ParkingPracticeMinutes { get; set; }
     public string EncodedPolyline { get; set; } = "";
     public List<RouteWaypoint> Waypoints { get; set; } = new();
     public List<SkillProgress> SkillProgress { get; set; } = new();
@@ -16,6 +17,10 @@ public class SkillProgress
 {
     public string Skill { get; set; } = "";
     public string Unit { get; set; } = "";
+    public bool IsMeasured { get; set; }
+    public double Completed { get; set; }
+    public double RemainingMinimum { get; set; }
+    public double RemainingTarget { get; set; }
     public double Planned { get; set; }
     public double Minimum { get; set; }
     public double Target { get; set; }

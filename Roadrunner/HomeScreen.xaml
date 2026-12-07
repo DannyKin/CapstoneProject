@@ -48,6 +48,21 @@
                 CornerRadius="12"
                 HeightRequest="50"/>
 
+        
+            <!--LOGOUT-->
+            <Button
+                x:Name="LogoutBtn"
+                Text="LOGOUT"
+                Clicked="OnLogout"
+                FontFamily="OpenSansSemibold"
+                FontSize="15"
+                BackgroundColor="White"
+                TextColor="#256B6B"
+                BorderColor="#256B6B"
+                BorderWidth="1"
+                CornerRadius="12"
+                HeightRequest="50"/>
+
         </VerticalStackLayout>
 
 

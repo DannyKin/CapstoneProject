@@ -3,18 +3,18 @@
 <ContentPage
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:maps="clr-namespace:Microsoft.Maui.Controls.Maps;assembly=Microsoft.Maui.Controls.Maps" 
+    xmlns:maps="clr-namespace:Microsoft.Maui.Controls.Maps;assembly=Microsoft.Maui.Controls.Maps"
     x:Class="Roadrunner.MapPage"
-    BackgroundColor="#F7F9F8"> 
+    BackgroundColor="#F7F9F8">
 
     <Grid>
 
         <!--FULL SCREEN MAP-->
         <maps:Map
             x:Name="FullScreenMap"
-            
+            Grid.RowSpan="2"
             MapType="Street"
-            IsShowingUser="False" />
+            IsShowingUser="True" />
 
 
         <!--EVERYTHING BELONGING TO THE PULL UP SHEET-->
@@ -31,14 +31,13 @@
                 StrokeThickness="1"
                 Padding="20">
 
-                
+
                 <Border.GestureRecognizers>
                     <PanGestureRecognizer
                         PanUpdated="OnPullUpSheetPanUpdated"/>
                 </Border.GestureRecognizers>
 
 
-                <ScrollView MaximumHeightRequest="440">
                 <Grid
                     x:Name="PreviewPage"
                     RowSpacing="10">
@@ -61,7 +60,7 @@
                         HeightRequest="55"
                         RowDefinitions="Auto,Auto">
 
-                        
+
                         <!--LITTLE GRAY HANDLE-->
                         <Border
                             Grid.Row="0"
@@ -92,7 +91,7 @@
                     <!--ADD STOP-->
                     <Button
                         x:Name="AddStopBtn"
-                        IsEnabled="False"
+                    Clicked="OnAddStop"
                         Grid.Row="1"
                         Text="ADD STOP"
                         FontSize="14"
@@ -175,10 +174,10 @@
                         </Grid>
 
                         <Button
-                            x:Name="Route1GoBtn" IsEnabled="False"
+                            x:Name="Route1GoBtn"
                             Clicked="OnRoute1Go"
                             Grid.Column="1"
-                            Text="VIEW"
+                            Text="GO"
                             FontSize="14"
                             BackgroundColor="#256B6B"
                             TextColor="White"
@@ -186,6 +185,21 @@
                             CornerRadius="10"
                             BorderWidth="1"
                             VerticalOptions="Center"/>
+
+                        <Button
+                            x:Name="RetryRouteBtn"
+                            Clicked="OnRetryRoute"
+                            Grid.Column="1"
+                            Text="RETRY"
+                            IsVisible="False"
+                            FontSize="14"
+                            BackgroundColor="#256B6B"
+                            TextColor="White"
+                            BorderColor="#256B6B"
+                            CornerRadius="10"
+                            BorderWidth="1"
+                            VerticalOptions="Center"/>
+
 
                     </Grid>
 
@@ -200,7 +214,8 @@
 
                     <!--ROUTE 2-->
                     <Grid
-                        x:Name="Row3" IsVisible="False"
+                        x:Name="Row3"
+                        IsVisible="False"
                         Grid.Row="5"
                         ColumnDefinitions="*,Auto"
                         ColumnSpacing="10">
@@ -258,7 +273,7 @@
                             x:Name="Route2GoBtn"
                             Clicked="OnRoute2Go"
                             Grid.Column="1"
-                            Text="VIEW"
+                            Text="GO"
                             FontSize="14"
                             BackgroundColor="#256B6B"
                             TextColor="White"
@@ -280,7 +295,8 @@
 
                     <!--ROUTE 3-->
                     <Grid
-                        x:Name="Row4" IsVisible="False"
+                        x:Name="Row4"
+                        IsVisible="False"
                         Grid.Row="7"
                         ColumnDefinitions="*,Auto"
                         ColumnSpacing="10">
@@ -338,7 +354,7 @@
                             x:Name="Route3GoBtn"
                             Clicked="OnRoute3Go"
                             Grid.Column="1"
-                            Text="VIEW"
+                            Text="GO"
                             FontSize="14"
                             BackgroundColor="#256B6B"
                             TextColor="White"
@@ -350,7 +366,6 @@
                     </Grid>
 
                 </Grid>
-                </ScrollView>
 
             </Border>
 
@@ -363,6 +378,7 @@
     <!--TOP DIRECTIONS DRAWER-->
     <Border
         x:Name="DirectionsDrawer"
+        IsVisible="False"
         VerticalOptions="Start"
         BackgroundColor="White"
         Stroke="#B8C9C7"
@@ -435,6 +451,7 @@
     <!--APPROACHING OBJECTIVE-->
     <Border
         x:Name="ApproachingObjective"
+        IsVisible="False"
         VerticalOptions="Start"
         HorizontalOptions="Center"
         Margin="0,125,0,0"
@@ -474,6 +491,7 @@
 
         <Button
     x:Name="MapViewToggleBtn"
+        IsVisible="False"
     Text="WHOLE"
     FontSize="11"
     BackgroundColor="White"
@@ -497,20 +515,37 @@
         <VerticalStackLayout
             Spacing="12">
 
+
             <!--BOTTOM DRAWER HANDLE-->
-            <Border
-                WidthRequest="45"
-                HeightRequest="5"
-                BackgroundColor="#B8C9C7"
-                StrokeThickness="0"
-                HorizontalOptions="Center">
+            <Grid HeightRequest="30"
+                  HorizontalOptions="Fill">
 
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="3"/>
-                </Border.StrokeShape>
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Tapped="OnLessonDrawerTapped"/>
+                    <SwipeGestureRecognizer
+                        Direction="Up"
+                        Swiped="OnLessonDrawerSwiped"/>
+                    <SwipeGestureRecognizer
+                        Direction="Down"
+                        Swiped="OnLessonDrawerSwiped"/>
+                </Grid.GestureRecognizers>
 
-            </Border>
+                <Border
+                    WidthRequest="45"
+                    HeightRequest="5"
+                    BackgroundColor="#B8C9C7"
+                    StrokeThickness="0"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center"
+                    InputTransparent="True">
 
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="3"/>
+                    </Border.StrokeShape>
+
+                </Border>
+            </Grid>
 
             <!--LESSON TIME-->
             <Grid
@@ -523,7 +558,7 @@
 
                     <Label
                         x:Name="LessonEndTime"
-                        Text="10:30"
+                        Text="--:--"
                         FontFamily="OpenSansSemibold"
                         FontSize="20"
                         TextColor="#174F52"
@@ -545,7 +580,7 @@
 
                     <Label
                         x:Name="LessonMinutesLeft"
-                        Text="37"
+                        Text="--"
                         FontFamily="OpenSansSemibold"
                         FontSize="20"
                         TextColor="#174F52"
@@ -570,6 +605,7 @@
 
                 <Button
                     x:Name="NavigationAddStopBtn"
+                    Clicked="OnAddStop"
                     Text="ADD STOP"
                     FontSize="14"
                     BackgroundColor="#256B6B"
@@ -578,6 +614,7 @@
 
                 <Button
                     x:Name="AddEvaluationNoteBtn"
+                    Clicked="OnAddEvaluationNote"
                     Text="ADD EVALUATION NOTE"
                     FontSize="14"
                     BackgroundColor="#256B6B"
@@ -586,6 +623,7 @@
 
                 <Button
                     x:Name="EndRouteBtn"
+                    Clicked="OnEndRoute"
                     Text="END ROUTE"
                     FontSize="14"
                     BackgroundColor="White"
