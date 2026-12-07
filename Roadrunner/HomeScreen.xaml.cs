@@ -17,6 +17,12 @@ public partial class HomeScreen : ContentPage
         await Navigation.PushAsync(new SavedLocationsPage());
     }
 
+
+    private async void OnLessonHistory(object? sender, EventArgs e)
+    {
+        await Navigation.PushAsync(new LessonHistoryPage());
+    }
+
     private void OnHelp(object? sender, EventArgs e)
     {
 
