@@ -347,6 +347,7 @@
                         Grid.Row="1"
                         Grid.Column="0"
                         Text="Back Roads"
+                        ClassId="BackRoads"
                         FontSize="13"
                         BackgroundColor="White"
                         TextColor="#256B6B"
@@ -496,6 +497,10 @@
                 </Border>
                     
 
+            <HorizontalStackLayout Spacing="12">
+                <Label Text="Fill remaining lesson time" VerticalOptions="Center" TextColor="#253333" />
+                <Switch x:Name="FillTimeControl" />
+            </HorizontalStackLayout>
             <!--creates lesson route-->
             <Button
                 Text="PLAN ROUTE"

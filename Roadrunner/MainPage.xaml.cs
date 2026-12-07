@@ -1,4 +1,4 @@
-﻿namespace Roadrunner; //organizational name for code prevents naming conflicts
+namespace Roadrunner; //organizational name for code prevents naming conflicts
 
 public partial class MainPage : ContentPage //partial means part is coming from somewhere else (XAML in this case)
 {
@@ -180,7 +180,7 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 			SavedLocationsBox.IsVisible = true;
 		}
 	//SELECTS FIND PARKING ALONG ROUTE
-	private void OnFindParking(object? sender, EventArgs e)
+	private async void OnFindParking(object? sender, EventArgs e)
 	{
 		FindParkingBtn.BackgroundColor = Color.FromArgb("#256B6B");
 		FindParkingBtn.TextColor = Colors.White;
@@ -189,6 +189,7 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 		SavedLocationsBtn.TextColor = Color.FromArgb("#256B6B");
 
 		SavedLocationsBox.IsVisible = false;
+        await DisplayAlert("Parking", "Automatic parking discovery is not available. Enter an approved address when planning the route.", "OK");
 	}
 	//on plan route button navigates to map page
 	
@@ -234,10 +235,17 @@ public partial class MainPage : ContentPage //partial means part is coming from 
 				: EnterAddress2.Text?.Trim() ?? "",
 			DurationMinutes = duration,
 			DropOffTime = UseDropOffTime ? DropOffTimePicker.Time : null,
-			SelectedSkills = new List<string>(SelectedSkills)
+			FillTime = FillTimeControl.IsToggled,
+            SelectedSkills = new List<string>(SelectedSkills)
 		};
 
-		await Navigation.PushAsync(new MapPage(settings));
+		if (settings.SelectedSkills.Contains("Parking"))
+        {
+            string? address = await DisplayPromptAsync("Parking practice", "Enter an instructor-approved parking address (automatic discovery is unavailable).", "Use address", "Cancel");
+            if (string.IsNullOrWhiteSpace(address)) return;
+            settings.ParkingAddress = address.Trim();
+        }
+        await Navigation.PushAsync(new MapPage(settings));
 	}
 
 

@@ -12,9 +12,9 @@
         <!--FULL SCREEN MAP-->
         <maps:Map
             x:Name="FullScreenMap"
-            Grid.RowSpan="2"
+            
             MapType="Street"
-            IsShowingUser="True" />
+            IsShowingUser="False" />
 
 
         <!--EVERYTHING BELONGING TO THE PULL UP SHEET-->
@@ -38,6 +38,7 @@
                 </Border.GestureRecognizers>
 
 
+                <ScrollView MaximumHeightRequest="440">
                 <Grid
                     x:Name="PreviewPage"
                     RowSpacing="10">
@@ -91,6 +92,7 @@
                     <!--ADD STOP-->
                     <Button
                         x:Name="AddStopBtn"
+                        IsEnabled="False"
                         Grid.Row="1"
                         Text="ADD STOP"
                         FontSize="14"
@@ -104,6 +106,7 @@
                     <!--AVOID HIGHWAYS-->
                     <Grid
                         x:Name="Row1"
+                        IsVisible="False"
                         Grid.Row="2"
                         ColumnDefinitions="*,Auto">
 
@@ -145,21 +148,21 @@
                             <Label
                                 x:Name="Route1Skills"
                                 Grid.Row="1"
-                                Text="Parking • Back Roads • Roundabouts"
+                                Text=""
                                 FontSize="14"
                                 TextColor="#253333"/>
 
                             <Label
                                 x:Name="Route1ETA"
                                 Grid.Row="2"
-                                Text="ETA 4:30 PM"
+                                Text=""
                                 FontSize="13"
                                 TextColor="#253333"/>
 
                             <Label
                                 x:Name="Route1HighwayStatus"
                                 Grid.Row="3"
-                                Text="Avoids Highways"
+                                Text=""
                                 FontSize="13"
                                 TextColor="#253333"/>
 
@@ -172,10 +175,10 @@
                         </Grid>
 
                         <Button
-                            x:Name="Route1GoBtn"
+                            x:Name="Route1GoBtn" IsEnabled="False"
                             Clicked="OnRoute1Go"
                             Grid.Column="1"
-                            Text="GO"
+                            Text="VIEW"
                             FontSize="14"
                             BackgroundColor="#256B6B"
                             TextColor="White"
@@ -197,7 +200,7 @@
 
                     <!--ROUTE 2-->
                     <Grid
-                        x:Name="Row3"
+                        x:Name="Row3" IsVisible="False"
                         Grid.Row="5"
                         ColumnDefinitions="*,Auto"
                         ColumnSpacing="10">
@@ -218,21 +221,21 @@
                             <Label
                                 x:Name="Route2Skills"
                                 Grid.Row="1"
-                                Text="Parking • Residential • One-Ways"
+                                Text=""
                                 FontSize="14"
                                 TextColor="#253333"/>
 
                             <Label
                                 x:Name="Route2ETA"
                                 Grid.Row="2"
-                                Text="ETA 4:30 PM"
+                                Text=""
                                 FontSize="13"
                                 TextColor="#253333"/>
 
                             <Label
                                 x:Name="Route2HighwayStatus"
                                 Grid.Row="3"
-                                Text="Avoids Highways"
+                                Text=""
                                 FontSize="13"
                                 TextColor="#253333"/>
 
@@ -255,7 +258,7 @@
                             x:Name="Route2GoBtn"
                             Clicked="OnRoute2Go"
                             Grid.Column="1"
-                            Text="GO"
+                            Text="VIEW"
                             FontSize="14"
                             BackgroundColor="#256B6B"
                             TextColor="White"
@@ -277,7 +280,7 @@
 
                     <!--ROUTE 3-->
                     <Grid
-                        x:Name="Row4"
+                        x:Name="Row4" IsVisible="False"
                         Grid.Row="7"
                         ColumnDefinitions="*,Auto"
                         ColumnSpacing="10">
@@ -298,21 +301,21 @@
                             <Label
                                 x:Name="Route3Skills"
                                 Grid.Row="1"
-                                Text="Parking • Back Roads • Roundabouts"
+                                Text=""
                                 FontSize="14"
                                 TextColor="#253333"/>
 
                             <Label
                                 x:Name="Route3ETA"
                                 Grid.Row="2"
-                                Text="ETA 4:42 PM"
+                                Text=""
                                 FontSize="13"
                                 TextColor="#253333"/>
 
                             <Label
                                 x:Name="Route3HighwayStatus"
                                 Grid.Row="3"
-                                Text="Avoids Highways"
+                                Text=""
                                 FontSize="13"
                                 TextColor="#253333"/>
 
@@ -335,7 +338,7 @@
                             x:Name="Route3GoBtn"
                             Clicked="OnRoute3Go"
                             Grid.Column="1"
-                            Text="GO"
+                            Text="VIEW"
                             FontSize="14"
                             BackgroundColor="#256B6B"
                             TextColor="White"
@@ -347,6 +350,7 @@
                     </Grid>
 
                 </Grid>
+                </ScrollView>
 
             </Border>
 

@@ -1,52 +1,25 @@
-
-using System;
-using System.Net.Http;
 using System.Net.Http.Json;
-using System.Threading.Tasks;
+using System.Text.Json;
 
 namespace Roadrunner;
 
 public class RouteService
 {
-    private static readonly HttpClient client = new HttpClient();
-
-    public async Task<RouteResult> GetRouteAsync(LessonSettings settings)
+    private static readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(90) };
+    public async Task<RouteResponse> GetRouteAsync(LessonSettings settings)
     {
-        try
+        // Local Mac/iOS simulator development. Android emulator uses its host alias.
+        string host = DeviceInfo.Platform == DevicePlatform.Android ? "10.0.2.2" : "localhost";
+        using var response = await client.PostAsJsonAsync($"http://{host}:5092/route", settings);
+        if (!response.IsSuccessStatusCode)
         {
-            string url = "http://localhost:5092/route";
-
-            HttpResponseMessage response =
-                await client.PostAsJsonAsync(url, settings);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                string errorMessage =
-                    await response.Content.ReadAsStringAsync();
-
-                throw new Exception(
-                    $"Route request failed: {response.StatusCode}\n{errorMessage}");
-            }
-
-            RouteResult? route =
-                await response.Content.ReadFromJsonAsync<RouteResult>();
-
-            if (route == null)
-            {
-                throw new Exception("The server returned an empty route.");
-            }
-
-            return route;
+            string detail = await response.Content.ReadAsStringAsync();
+            try { using var json = JsonDocument.Parse(detail); if (json.RootElement.TryGetProperty("detail", out var d)) detail = d.GetString() ?? detail; }
+            catch (JsonException) { }
+            throw new InvalidOperationException($"Routing error ({(int)response.StatusCode}): {detail}");
         }
-        catch (HttpRequestException ex)
-        {
-            throw new Exception(
-                "Unable to connect to the routing server.", ex);
-        }
-        catch (TaskCanceledException ex)
-        {
-            throw new Exception(
-                "The routing request timed out.", ex);
-        }
+        var result = await response.Content.ReadFromJsonAsync<RouteResponse>();
+        if (result == null || result.Routes.Count == 0) throw new InvalidOperationException("No feasible route was returned.");
+        return result;
     }
 }
