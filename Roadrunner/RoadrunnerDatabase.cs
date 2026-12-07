@@ -22,6 +22,7 @@ public class RoadrunnerDatabase
 
         await database.CreateTableAsync<SavedLocation>();
         await database.CreateTableAsync<AdminAccount>();
+        await database.CreateTableAsync<LessonEvaluation>();
     }
     public async Task SaveLocation(SavedLocation location)
     {
@@ -100,6 +101,28 @@ public class RoadrunnerDatabase
         return await database!.Table<AdminAccount>()
             .Where(a => a.Role == "Administrator")
             .CountAsync() > 0;
+    }
+
+
+    public async Task SaveLessonEvaluation(LessonEvaluation evaluation)
+    {
+        await InitializeDatabase();
+        await database!.InsertAsync(evaluation);
+    }
+
+    public async Task<List<LessonEvaluation>> GetLessonEvaluations()
+    {
+        await InitializeDatabase();
+
+        return await database!.Table<LessonEvaluation>()
+            .OrderByDescending(e => e.CompletedAt)
+            .ToListAsync();
+    }
+
+    public async Task DeleteLessonEvaluation(int id)
+    {
+        await InitializeDatabase();
+        await database!.DeleteAsync<LessonEvaluation>(id);
     }
 
 }

@@ -469,6 +469,29 @@ public partial class MapPage : ContentPage
         if (!confirmed)
             return;
 
+        try
+        {
+            var database = new RoadrunnerDatabase();
+
+            await database.SaveLessonEvaluation(
+                new LessonEvaluation
+                {
+                    CompletedAt = DateTime.Now,
+                    DurationMinutes = Settings.DurationMinutes ?? 60,
+                    Skills = string.Join(", ", Settings.SelectedSkills),
+                    Notes = string.Join("\n\n", evaluationNotes),
+                    NoteCount = evaluationNotes.Count
+                });
+        }
+        catch (Exception)
+        {
+            await DisplayAlert(
+                "Save Failed",
+                "Unable to save the evaluation. Your notes have been retained. Please try again.",
+                "OK");
+            return;
+        }
+
         StopLessonTimer();
 
         string summary = evaluationNotes.Count == 0

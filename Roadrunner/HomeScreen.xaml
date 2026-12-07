@@ -49,6 +49,21 @@
                 HeightRequest="50"/>
 
         
+
+            <!--LESSON HISTORY-->
+            <Button
+                x:Name="LessonHistoryBtn"
+                Text="LESSON HISTORY"
+                Clicked="OnLessonHistory"
+                FontFamily="OpenSansSemibold"
+                FontSize="15"
+                BackgroundColor="White"
+                TextColor="#256B6B"
+                BorderColor="#256B6B"
+                BorderWidth="1"
+                CornerRadius="12"
+                HeightRequest="50"/>
+
             <!--LOGOUT-->
             <Button
                 x:Name="LogoutBtn"
