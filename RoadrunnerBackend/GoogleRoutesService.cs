@@ -6,6 +6,24 @@ public class GoogleRoutesService
 {
     private readonly HttpClient httpClient;
     private readonly string apiKey;
+    // Process-wide rolling window. Google project quota also includes other clients.
+    private static readonly object RequestLock = new();
+    private static readonly Queue<DateTimeOffset> RecentRequests = new();
+    private const int LocalRequestsPerMinute = 50;
+
+    private static void ReserveRequest()
+    {
+        lock (RequestLock)
+        {
+            var now = DateTimeOffset.UtcNow;
+            while (RecentRequests.Count > 0 && now - RecentRequests.Peek() >= TimeSpan.FromMinutes(1))
+                RecentRequests.Dequeue();
+            if (RecentRequests.Count >= LocalRequestsPerMinute)
+                throw new HttpRequestException("Local detailed route request limit reached.", null,
+                    System.Net.HttpStatusCode.TooManyRequests);
+            RecentRequests.Enqueue(now);
+        }
+    }
 
     public GoogleRoutesService(
         HttpClient httpClient,
@@ -48,6 +66,7 @@ public class GoogleRoutesService
 
         request.Content = JsonContent.Create(requestBody);
 
+        ReserveRequest();
         using var response =
             await httpClient.SendAsync(request);
         if (!response.IsSuccessStatusCode)

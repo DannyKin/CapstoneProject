@@ -159,8 +159,11 @@ public class RouteGenerator
         double lessonDuration,
         double currentRouteTime,
         double safetyBuffer,
-        FreewayAnalysisService freewayAnalysisService)
+        FreewayAnalysisService freewayAnalysisService,
+        IReadOnlyDictionary<string, double>? skillWeights = null,
+        int firstInsertionGap = 0)
     {
+        double Weight(string skill) => skillWeights?.GetValueOrDefault(skill, 1.0) ?? 1.0;
         double bestScore = 0;
         RouteCandidate? bestCandidate = null;
 
@@ -170,16 +173,17 @@ public class RouteGenerator
         candidate.SkillTypes.Sum(skill =>
             requirements.ContainsKey(skill) &&
             plannedPractice.ContainsKey(skill)
-                ? CalculatePracticeBenefit(
+                ? Weight(skill) * CalculatePracticeBenefit(
                     plannedPractice[skill],
                     requirements[skill].Minimum,
                     requirements[skill].Minimum,
                     requirements[skill].Target)
                 : 0)))
         {
+            if (currentRoute.Contains(candidate)) continue;
             // Evaluate every possible insertion position
             foreach (int i in Enumerable
-    .Range(0, currentRoute.Count - 1)
+    .Range(firstInsertionGap, currentRoute.Count - 1 - firstInsertionGap)
     .OrderBy(index =>
     {
         SkillLocation previous = currentRoute[index];
@@ -253,80 +257,28 @@ public class RouteGenerator
                     continue;
                 }
 
-                // Determine practice provided by the candidate
+                // Use actual estimated route practice, not waypoint labels.
                 Dictionary<string, double> availablePractice = new();
-
-                foreach (string skill in candidate.SkillTypes)
+                if (plannedPractice.Keys.Any(skill => skill != "Parking"))
                 {
-                    if (!plannedPractice.ContainsKey(skill))
-                    {
+                    int requiredRequests = freewayAnalysisService.RequestsNeeded(
+                        previousLocation, candidate, segmentToCandidate)
+                        + freewayAnalysisService.RequestsNeeded(candidate, nextLocation, segmentFromCandidate)
+                        + freewayAnalysisService.RequestsNeeded(previousLocation, nextLocation, originalSegment);
+                    if (!freewayAnalysisService.CanAnalyzeSegments(requiredRequests))
                         continue;
-                    }
 
-                    if (skill == "Roundabouts" || skill == "OneWays")
+                    var to = await freewayAnalysisService.GetPracticeAsync(
+                        previousLocation, candidate, segmentToCandidate);
+                    var from = await freewayAnalysisService.GetPracticeAsync(
+                        candidate, nextLocation, segmentFromCandidate);
+                    var original = await freewayAnalysisService.GetPracticeAsync(
+                        previousLocation, nextLocation, originalSegment);
+                    foreach (string skill in plannedPractice.Keys.Where(x => x != "Parking"))
                     {
-                        availablePractice[skill] = 1;
-                    }
-                }
-
-                // Calculate freeway practice gained or lost
-                List<string> durationSkills = new()
-{
-    "Freeway",
-    "Highway",
-    "Residential",
-    "City",
-    "BackRoads"
-};
-
-                if (durationSkills.Any(skill =>
-                    plannedPractice.ContainsKey(skill)))
-                {
-                    int requiredRequests = 0;
-
-                    if (segmentToCandidate.SkillMinutes == null)
-                    {
-                        requiredRequests++;
-                    }
-
-                    if (segmentFromCandidate.SkillMinutes == null)
-                    {
-                        requiredRequests++;
-                    }
-
-                    if (originalSegment.SkillMinutes == null)
-                    {
-                        requiredRequests++;
-                    }
-
-                    if (!freewayAnalysisService.CanAnalyzeSegments(
-                        requiredRequests))
-                    {
-                        continue;
-                    }
-                    var practiceToCandidate =
-                        await freewayAnalysisService.GetSkillMinutesAsync(
-                            previousLocation, candidate, segmentToCandidate);
-
-                    var practiceFromCandidate =
-                        await freewayAnalysisService.GetSkillMinutesAsync(
-                            candidate, nextLocation, segmentFromCandidate);
-
-                    var originalPractice =
-                        await freewayAnalysisService.GetSkillMinutesAsync(
-                            previousLocation, nextLocation, originalSegment);
-
-                    foreach (string skill in durationSkills)
-                    {
-                        if (!plannedPractice.ContainsKey(skill))
-                        {
-                            continue;
-                        }
-
-                        availablePractice[skill] =
-                            practiceToCandidate.GetValueOrDefault(skill, 0)
-                            + practiceFromCandidate.GetValueOrDefault(skill, 0)
-                            - originalPractice.GetValueOrDefault(skill, 0);
+                        availablePractice[skill] = to.GetValueOrDefault(skill, 0)
+                            + from.GetValueOrDefault(skill, 0)
+                            - original.GetValueOrDefault(skill, 0);
                     }
                 }
 
@@ -341,7 +293,7 @@ public class RouteGenerator
                     double planned = plannedPractice[skill];
                     double addedPractice = availablePractice[skill];
 
-                    totalBenefit += CalculatePracticeBenefit(
+                    totalBenefit += Weight(skill) * CalculatePracticeBenefit(
                         planned,
                         addedPractice,
                         minimum,
@@ -417,7 +369,8 @@ public class RouteGenerator
         List<string> selectedSkills,
         SkillLocation pickupLocation,
         SkillLocation dropOffLocation,
-        int maximumCandidates = 23)
+        int maximumCandidates = 23,
+        bool includeDistantCandidates = false)
     {
         List<SkillLocation> filteredCandidates = new();
 
@@ -462,10 +415,16 @@ public class RouteGenerator
                 _ => 100
             };
 
-            skillCandidates = SelectDiverseCandidates(
-                skillCandidates,
-                limit,
-                minimumDistance);
+            var nearby = SelectDiverseCandidates(skillCandidates, limit, minimumDistance);
+            if (includeDistantCandidates && nearby.Count >= 2)
+            {
+                // Interleave one farther location after the closest choice.
+                // The route matrix and deadline still decide whether it is usable.
+                var farther = skillCandidates.LastOrDefault(c => nearby.All(n =>
+                    DistanceInMeters(c, n) >= minimumDistance));
+                if (farther != null) nearby.Insert(1, farther);
+            }
+            skillCandidates = nearby;
 
             rankedCandidates[skill] = skillCandidates;
         }
@@ -571,7 +530,8 @@ public class RouteGenerator
         Dictionary<(SkillLocation, SkillLocation), RouteSegment> routeSegments,
         double lessonDuration,
         double currentRouteTime,
-        double safetyBuffer)
+        double safetyBuffer,
+        int firstInsertionGap = 0)
     {
         while (candidates.Count > 0)
         {
@@ -586,7 +546,7 @@ public class RouteGenerator
                     continue;
                 }
 
-                for (int i = 0; i < currentRoute.Count - 1; i++)
+                for (int i = firstInsertionGap; i < currentRoute.Count - 1; i++)
                 {
                     SkillLocation previous = currentRoute[i];
                     SkillLocation next = currentRoute[i + 1];
@@ -646,7 +606,9 @@ public class RouteGenerator
     double safetyBuffer,
     FreewayAnalysisService freewayAnalysisService,
     List<SkillLocation>? requiredStops = null,
-    bool fillTime = false)
+    bool fillTime = false,
+    IReadOnlyDictionary<string, double>? skillWeights = null,
+    int firstInsertionGap = 0)
     {
         List<SkillLocation> currentRoute = new()
         {
@@ -680,38 +642,27 @@ public class RouteGenerator
         Dictionary<string, double> plannedPractice =
             InitializePlannedPractice(selectedSkills);
 
-        List<string> durationSkills = new()
-{
-    "Freeway",
-    "Highway",
-    "Residential",
-    "City",
-    "BackRoads"
-};
-
-        if (durationSkills.Any(skill =>
-            plannedPractice.ContainsKey(skill)))
+        // Measure the existing route, including required stops, before adding detours.
+        if (plannedPractice.Keys.Any(skill => skill != "Parking"))
         {
             for (int i = 0; i < currentRoute.Count - 1; i++)
             {
                 SkillLocation origin = currentRoute[i];
                 SkillLocation destination = currentRoute[i + 1];
-
-                RouteSegment segment =
-                    routeSegments[(origin, destination)];
-
-                var skillMinutes =
-                    await freewayAnalysisService.GetSkillMinutesAsync(
-                        origin, destination, segment);
-
-                foreach (string skill in durationSkills)
+                RouteSegment segment = routeSegments[(origin, destination)];
+                if (!freewayAnalysisService.CanAnalyzeSegments(
+                    freewayAnalysisService.RequestsNeeded(origin, destination, segment)))
                 {
-                    if (plannedPractice.ContainsKey(skill))
-                    {
-                        plannedPractice[skill] +=
-                            skillMinutes.GetValueOrDefault(skill, 0);
-                    }
+                    // The base route is still feasible. Do not invent measurements.
+                    // Optional Fill Time can still use matrix-only insertions.
+                    if (fillTime)
+                        FillRemainingTime(currentRoute, candidates, routeSegments,
+                            lessonDuration, currentRouteTime, safetyBuffer, firstInsertionGap);
+                    return currentRoute;
                 }
+                var practice = await freewayAnalysisService.GetPracticeAsync(origin, destination, segment);
+                foreach (string skill in plannedPractice.Keys.ToList())
+                    plannedPractice[skill] += practice.GetValueOrDefault(skill, 0);
             }
         }
         while (candidates.Count > 0)
@@ -726,7 +677,8 @@ public class RouteGenerator
                 lessonDuration,
                 currentRouteTime,
                 safetyBuffer,
-                freewayAnalysisService);
+                freewayAnalysisService,
+                skillWeights, firstInsertionGap);
 
 
             if (bestCandidate == null)
@@ -760,7 +712,7 @@ public class RouteGenerator
                 routeSegments,
                 lessonDuration,
                 currentRouteTime,
-                safetyBuffer);
+                safetyBuffer, firstInsertionGap);
         }
 
         Console.WriteLine(
@@ -868,6 +820,8 @@ public class RouteGenerator
 
             remainingRequirements.Add(skill, new SkillRequirements
             {
+                SkillName = original.SkillName,
+                Unit = original.Unit,
                 Minimum = remainingMinimum,
                 Target = remainingTarget
             });

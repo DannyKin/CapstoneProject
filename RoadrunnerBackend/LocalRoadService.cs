@@ -152,6 +152,10 @@ public class LocalRoadService
             List<RoadSegment> segments =
                 analyzer.BuildRoadSegments(points);
 
+            foreach (RoadSegment segment in segments)
+                segment.RequiresSameDirection = oneway == "yes" || oneway == "-1" ||
+                    junction == "roundabout" || (highway == "motorway" && oneway != "no");
+
             foreach (string skill in skillTypes)
             {
                 skillGeometry[skill].AddRange(segments);

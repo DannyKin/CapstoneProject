@@ -11,6 +11,7 @@ public class RoadSegment
 {
     public GeoPoint Start { get; set; } = new();
     public GeoPoint End { get; set; } = new();
+    public bool RequiresSameDirection { get; set; }
 }
 
 public class FreewayAnalyzer
@@ -154,7 +155,7 @@ public class FreewayAnalyzer
         double directionDifference =
             AngleDifference(routeBearing, roadBearing);
 
-        if (!requireSameDirection)
+        if (!requireSameDirection && !roadSegment.RequiresSameDirection)
         {
             directionDifference = Math.Min(
                 directionDifference,

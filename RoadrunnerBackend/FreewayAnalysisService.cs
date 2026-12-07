@@ -7,19 +7,18 @@ public class FreewayAnalysisService
     private readonly SkillFinder skillFinder;
     private readonly FreewayAnalyzer analyzer = new();
 
-    private const int MaximumDetailedRequests = 40;
+    public const int MaximumDetailedRequests = 40;
+    // All alternatives share this service and the same matrix segment cache.
+    public int RequestCeiling { get; set; } = MaximumDetailedRequests;
 
     public int DetailedRequestsUsed { get; private set; } = 0;
 
     public bool CanAnalyzeSegments(int requiredRequests)
     {
         return DetailedRequestsUsed + requiredRequests
-            <= MaximumDetailedRequests;
+            <= Math.Min(RequestCeiling, MaximumDetailedRequests);
     }
 
-    private readonly Dictionary<
-        (double, double, double, double), double>
-        freewayCache = new();
 
     public FreewayAnalysisService(
         GoogleRoutesService googleRoutesService,
@@ -56,21 +55,21 @@ public class FreewayAnalysisService
     }
 
 
-    public async Task<Dictionary<string, double>> GetSkillMinutesAsync(
+    public async Task<Dictionary<string, double>> GetPracticeAsync(
         SkillLocation origin,
         SkillLocation destination,
         RouteSegment segment)
     {
-        if (segment.SkillMinutes != null)
+        if (segment.SkillPractice != null)
         {
-            return segment.SkillMinutes;
+            return segment.SkillPractice;
         }
 
         if (origin.latitude == destination.latitude &&
             origin.longitude == destination.longitude)
         {
-            segment.SkillMinutes = new();
-            return segment.SkillMinutes;
+            segment.SkillPractice = new();
+            return segment.SkillPractice;
         }
         if (!CanAnalyzeSegments(1))
         {
@@ -86,12 +85,12 @@ public class FreewayAnalysisService
                 BuildWaypoint(destination),
                 new List<object>());
 
-        segment.SkillMinutes = AnalyzeSkillMinutes(route);
+        segment.SkillPractice = AnalyzePractice(route);
 
-        return segment.SkillMinutes;
+        return segment.SkillPractice;
     }
 
-    public Dictionary<string, double> AnalyzeSkillMinutes(
+    public Dictionary<string, double> AnalyzePractice(
         JsonElement route)
     {
         List<string> durationSkills = new()
@@ -118,7 +117,7 @@ public class FreewayAnalysisService
             bounds.West,
             bounds.North,
             bounds.East,
-            durationSkills);
+            durationSkills.Append("OneWays").ToList());
 
         List<RouteStep> routeSteps =
             RouteStepParser.ParseSteps(route);
@@ -141,54 +140,33 @@ public class FreewayAnalysisService
             skillMinutes[skill] = seconds / 60.0;
         }
 
+        var maneuvers = new ManeuverAnalyzer();
+        skillMinutes["Roundabouts"] = maneuvers.CountRoundabouts(routeSteps);
+        skillMinutes["OneWays"] = maneuvers.CountOneWayLeftTurns(
+            routeSteps, skillGeometry["OneWays"]);
         return skillMinutes;
     }
 
+    // Compatibility wrappers: minutes remain minutes, not maneuver counts.
+    public Dictionary<string, double> AnalyzeSkillMinutes(JsonElement route) =>
+        AnalyzePractice(route).Where(x => x.Key != "Roundabouts" && x.Key != "OneWays")
+            .ToDictionary(x => x.Key, x => x.Value);
+
+    public async Task<Dictionary<string, double>> GetSkillMinutesAsync(
+        SkillLocation origin, SkillLocation destination, RouteSegment segment) =>
+        (await GetPracticeAsync(origin, destination, segment))
+            .Where(x => x.Key != "Roundabouts" && x.Key != "OneWays")
+            .ToDictionary(x => x.Key, x => x.Value);
+
     public async Task<double> GetFreewayMinutesAsync(
-        SkillLocation origin,
-        SkillLocation destination,
-        RouteSegment segment)
-    {
-        var key = (
-            origin.latitude,
-            origin.longitude,
-            destination.latitude,
-            destination.longitude
-        );
+        SkillLocation origin, SkillLocation destination, RouteSegment segment) =>
+        (await GetPracticeAsync(origin, destination, segment))
+            .GetValueOrDefault("Freeway", 0);
 
-        if (segment.FreewayMinutes.HasValue)
-        {
-            return segment.FreewayMinutes.Value;
-        }
-
-        if (freewayCache.TryGetValue(key, out double cachedMinutes))
-        {
-            segment.FreewayMinutes = cachedMinutes;
-            return cachedMinutes;
-        }
-
-        if (origin.latitude == destination.latitude &&
-            origin.longitude == destination.longitude)
-        {
-            segment.FreewayMinutes = 0;
-        }
-        else
-        {
-            JsonElement route =
-                await googleRoutesService.ComputeRouteAsync(
-                    BuildWaypoint(origin),
-                    BuildWaypoint(destination),
-                    new List<object>());
-
-            segment.FreewayMinutes =
-                await AnalyzeRouteAsync(route);
-        }
-
-        freewayCache[key] = segment.FreewayMinutes.Value;
-
-        return segment.FreewayMinutes.Value;
-    }
-
+    public int RequestsNeeded(SkillLocation origin, SkillLocation destination,
+        RouteSegment segment) => segment.SkillPractice != null ||
+        (origin.latitude == destination.latitude && origin.longitude == destination.longitude)
+        ? 0 : 1;
 
     private object BuildWaypoint(SkillLocation location)
     {

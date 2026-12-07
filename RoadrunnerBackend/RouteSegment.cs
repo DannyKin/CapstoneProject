@@ -4,7 +4,7 @@ public class RouteSegment
 
     public double? FreewayMinutes { get; set; } = null;
 
-    public Dictionary<string, double>? SkillMinutes
+    public Dictionary<string, double>? SkillPractice
     {
         get;
         set;

@@ -118,9 +118,8 @@ public class SkillFinder
             Console.WriteLine("Searching local road database.");
 
             int localSearchRadius =
-                selectedSkills.Contains("Freeway")
-                    ? 15000
-                    : 5000;
+                Math.Max(selectedSkills.Contains("Freeway") ? 15000 : 5000,
+                    Math.Clamp(durationMinutes * 150, 5000, 20000));
 
             return _localRoadService.FindSkillLocations(
                 latitude,
