@@ -19,6 +19,7 @@ public class LessonSettings
     public double? DropOffLongitude { get; set; }
     public DateTimeOffset? LessonEndTime { get; set; }
     public bool FillTime { get; set; }
+    public bool AvoidHighways { get; set; }
     public int RouteOptions { get; set; } = 3;
     public string ParkingAddress { get; set; } = "";
     public List<ParkingPracticeStop> ParkingPracticeStops { get; set; } = new();

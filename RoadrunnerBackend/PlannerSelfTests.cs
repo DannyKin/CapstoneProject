@@ -78,6 +78,17 @@ public static class PlannerSelfTests
         var edgeRoad = new RoadSegment { Start = new GeoPoint { Latitude = 44.64999, Longitude = -93.25001 }, End = new GeoPoint { Latitude = 44.6505, Longitude = -93.2495 } };
         var edgeProbe = new GeoPoint { Latitude = 44.65001, Longitude = -93.24999 };
         Check(new RoadSegmentIndex(new() { edgeRoad }).Candidates(edgeProbe).Contains(edgeRoad), "grid includes roads across cell boundaries");
+        var original = new List<SkillLocation> { a, r, b };
+        matrix[(a, urgent)].TravelMinutes = 6;
+        matrix[(urgent, r)].TravelMinutes = 6;
+        matrix[(r, urgent)].TravelMinutes = 2;
+        matrix[(urgent, b)].TravelMinutes = 2;
+        Check(StopInsertionEndpoint.FindBestGap(original, urgent, matrix, 0, false) == 1, "along-route chooses cheapest gap without reordering");
+        Check(StopInsertionEndpoint.FindBestGap(original, urgent, matrix, 0, true) == 0, "urgent insertion is next stop");
+        Check(StopInsertionEndpoint.FindBestGap(original, urgent, matrix, 1, false) == 1, "existing urgent stop protects first gap");
+        matrix.Remove((r, urgent));
+        Check(StopInsertionEndpoint.FindBestGap(original, urgent, matrix, 1, false) == -1, "unreachable insertion does not replace route");
+        Check(StopInsertionEndpoint.SamePoint(a, Point(a.longitude + .0000001, "same")), "duplicate waypoint tolerance");
         Console.WriteLine($"{passed} local checks passed.");
     }
 }

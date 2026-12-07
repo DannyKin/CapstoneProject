@@ -10,6 +10,7 @@ public class RouteResult
     public int TotalPlannedSeconds { get; set; }
     public double ParkingPracticeMinutes { get; set; }
     public string EncodedPolyline { get; set; } = "";
+    public List<NavigationLegData> NavigationLegs { get; set; } = new();
     public List<RouteWaypoint> Waypoints { get; set; } = new();
     public List<SkillProgress> SkillProgress { get; set; } = new();
 }
@@ -33,4 +34,14 @@ public class RouteResponse
     public List<RouteResult> Routes { get; set; } = new();
     public List<string> Warnings { get; set; } = new();
     public DateTimeOffset LessonEndTime { get; set; }
+}
+
+public class NavigationLegData { public List<NavigationStepData> Steps { get; set; } = new(); }
+public class NavigationStepData
+{
+    public string Instruction { get; set; } = "";
+    public string Maneuver { get; set; } = "";
+    public string EncodedPolyline { get; set; } = "";
+    public int DistanceMeters { get; set; }
+    public double DurationSeconds { get; set; }
 }

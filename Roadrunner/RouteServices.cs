@@ -6,21 +6,28 @@ namespace Roadrunner;
 public class RouteService
 {
     private static readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(90) };
-    public async Task<RouteResponse> GetRouteAsync(LessonSettings settings, bool replan = false)
+    private static async Task<T> PostAsync<T>(string endpoint, object body) where T : class
     {
-        // Local Mac/iOS simulator development. Android emulator uses its host alias.
-        string host = DeviceInfo.Platform == DevicePlatform.Android ? "10.0.2.2" : "localhost";
-        string endpoint = replan ? "replan" : "route";
-        using var response = await client.PostAsJsonAsync($"http://{host}:5092/{endpoint}", settings);
+        using var response = await client.PostAsJsonAsync($"{BackendConnection.BaseUrl}/{endpoint}", body);
         if (!response.IsSuccessStatusCode)
         {
             string detail = await response.Content.ReadAsStringAsync();
             try { using var json = JsonDocument.Parse(detail); if (json.RootElement.TryGetProperty("detail", out var d)) detail = d.GetString() ?? detail; }
             catch (JsonException) { }
-            throw new InvalidOperationException($"Routing error ({(int)response.StatusCode}): {detail}");
+            catch (InvalidOperationException) { }
+            throw new InvalidOperationException($"Request failed ({(int)response.StatusCode}): {detail}");
         }
-        var result = await response.Content.ReadFromJsonAsync<RouteResponse>();
-        if (result == null || result.Routes.Count == 0) throw new InvalidOperationException("No feasible route was returned.");
+        var result = await response.Content.ReadFromJsonAsync<T>();
+        return result ?? throw new InvalidOperationException("No response was returned.");
+    }
+    public async Task<RouteResponse> GetRouteAsync(LessonSettings settings, bool replan = false)
+    {
+        var result = await PostAsync<RouteResponse>(replan ? "replan" : "route", settings);
+        if (result.Routes.Count == 0) throw new InvalidOperationException("No feasible route was returned.");
         return result;
     }
+    public Task<StopInsertionResult> EvaluateStopAsync(StopInsertionRequest request) =>
+        PostAsync<StopInsertionResult>("insert-stop", request);
+    public Task<List<PlaceSearchResult>> SearchPlacesAsync(string query, double latitude, double longitude) =>
+        PostAsync<List<PlaceSearchResult>>("places/search", new PlacesSearchRequest(query, latitude, longitude));
 }

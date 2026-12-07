@@ -55,12 +55,6 @@ public partial class MapPage : ContentPage
                 Settings.StartLatitude,
                 Settings.StartLongitude);
 
-            var selectedMapSpan = MapSpan.FromCenterAndRadius(
-                selectedLocation,
-                Distance.FromMiles(2));
-
-            FullScreenMap.MoveToRegion(selectedMapSpan);
-
             await LoadRouteAsync();
             return;
         }
@@ -93,12 +87,6 @@ public partial class MapPage : ContentPage
 
             Settings.StartLatitude = location.Latitude;
             Settings.StartLongitude = location.Longitude;
-
-            var mapSpan = MapSpan.FromCenterAndRadius(
-                new Location(location.Latitude, location.Longitude),
-                Distance.FromMiles(2));
-
-            FullScreenMap.MoveToRegion(mapSpan);
 
             await LoadRouteAsync();
         }
@@ -133,12 +121,6 @@ public partial class MapPage : ContentPage
             Settings.StartLatitude = location.Latitude;
             Settings.StartLongitude = location.Longitude;
 
-            var mapSpan = MapSpan.FromCenterAndRadius(
-                new Location(location.Latitude, location.Longitude),
-                Distance.FromMiles(2));
-
-            FullScreenMap.MoveToRegion(mapSpan);
-
             await LoadRouteAsync();
         }
         catch (Exception ex)
@@ -155,7 +137,7 @@ public partial class MapPage : ContentPage
     private async void OnRetryRoute(
         object? sender, EventArgs e)
     {
-        if (routeLoading)
+        if (routeLoading || stopEditing)
             return;
 
         await LoadRouteAsync();
@@ -170,6 +152,7 @@ public partial class MapPage : ContentPage
         RetryRouteBtn.IsVisible = false;
         RetryRouteBtn.IsEnabled = false;
         Route1GoBtn.IsEnabled = Route2GoBtn.IsEnabled = Route3GoBtn.IsEnabled = false;
+        AvoidHighwayControl.IsEnabled = false;
         AddStopBtn.IsEnabled = NavigationAddStopBtn.IsEnabled = false;
         Route1ETA.Text = "Calculating routes...";
         try
@@ -193,18 +176,11 @@ public partial class MapPage : ContentPage
                 }
             }
             var response = await new RouteService().GetRouteAsync(request, replan);
-            var nextRoutes = response.Routes.Take(3).ToList();
-            if (nextRoutes.Count == 0 || RoutePolylineDecoder.Decode(nextRoutes[0].EncodedPolyline).Count == 0)
-                throw new InvalidOperationException("No usable route geometry was returned.");
-            routes = nextRoutes;
-            Settings = request;
-            previewIndex = 0;
-            routeAvailable = true;
-            ShowOptions();
-            DrawRoute(0);
-            if (replan) SelectedRoute = 1;
-            if (response.Warnings.Count > 0)
-                await DisplayAlert("Route planning notes", string.Join("\n\n", response.Warnings), "OK");
+            ApplyRouteResponse(request, response.Routes, replan);
+            foreach (string warning in response.Warnings)
+                System.Diagnostics.Debug.WriteLine("Route planning: " + warning);
+            if (!replan && routes.Count < request.RouteOptions)
+                Route1Warnings.Children.Add(new Label { Text = "Fewer route options available within the lesson time and search limits.", FontSize = 12, TextColor = Colors.DarkOrange });
             return true;
         }
         catch (Exception ex)
@@ -213,7 +189,7 @@ public partial class MapPage : ContentPage
             if (hadRoute) ShowOptions();
             else Route1ETA.Text = "Route unavailable";
             System.Diagnostics.Debug.WriteLine(ex);
-            await DisplayAlert("Route Unavailable", ex.Message, "OK");
+            await DisplayAlert(hadRoute ? "Route unchanged" : "Route Unavailable", ex.Message, "OK");
             return false;
         }
         finally
@@ -224,7 +200,8 @@ public partial class MapPage : ContentPage
             Route3GoBtn.IsEnabled = routeAvailable && routes.Count > 2;
             Route1GoBtn.IsVisible = routeAvailable;
             RetryRouteBtn.IsVisible = RetryRouteBtn.IsEnabled = !routeAvailable;
-            AddStopBtn.IsEnabled = NavigationAddStopBtn.IsEnabled = routeAvailable;
+            AddStopBtn.IsEnabled = NavigationAddStopBtn.IsEnabled = routeAvailable && !stopEditing;
+            AvoidHighwayControl.IsEnabled = !lessonTimerStarted && !stopEditing;
         }
     }
 
@@ -302,19 +279,7 @@ public partial class MapPage : ContentPage
         if (index < 0 || index >= routes.Count) return false;
         try
         {
-            var r = routes[index];
-            var points = RoutePolylineDecoder.Decode(r.EncodedPolyline);
-            if (points.Count == 0) throw new InvalidOperationException("Route has no map geometry.");
-            FullScreenMap.MapElements.Clear();
-            FullScreenMap.Pins.Clear();
-            var line = new Microsoft.Maui.Controls.Maps.Polyline { StrokeColor = Colors.DodgerBlue, StrokeWidth = 6 };
-            foreach (var point in points) line.Geopath.Add(point);
-            FullScreenMap.MapElements.Add(line);
-            foreach (var p in r.Waypoints)
-                FullScreenMap.Pins.Add(new Pin { Label = string.IsNullOrWhiteSpace(p.LocationName) ? "Practice stop" : p.LocationName, Location = new Location(p.Latitude, p.Longitude) });
-            double south = points.Min(p => p.Latitude), north = points.Max(p => p.Latitude);
-            double west = points.Min(p => p.Longitude), east = points.Max(p => p.Longitude);
-            FullScreenMap.MoveToRegion(new MapSpan(new Location((south+north)/2, (west+east)/2), Math.Max(0.01,(north-south)*1.3), Math.Max(0.01,(east-west)*1.3)));
+            UpdateGoogleMapRoute(routes[index], ActiveNavigationPage.IsVisible);
             var buttons = new[] { Route1GoBtn, Route2GoBtn, Route3GoBtn };
             for (int i = 0; i < buttons.Length; i++) buttons[i].Text = i == index ? "GO" : "VIEW";
             return true;
@@ -327,7 +292,7 @@ public partial class MapPage : ContentPage
 
     private void SelectOrStart(int index)
     {
-        if (!routeAvailable || routeLoading || index >= routes.Count) return;
+        if (!routeAvailable || routeLoading || stopEditing || index >= routes.Count) return;
         if (!DrawRoute(index)) return;
         if (previewIndex != index)
         {
@@ -337,86 +302,10 @@ public partial class MapPage : ContentPage
         SelectedRoute = index + 1;
         PullUpSheetGrid.IsVisible = false;
         ActiveNavigationPage.IsVisible = true;
+        PreviewGoogleMap.IsVisible = false;
+        AvoidHighwayControl.IsEnabled = false;
         StartLessonTimer();
-    }
-
-    private async void OnAddStop(object? sender, EventArgs e)
-    {
-        if (routeLoading || !routeAvailable) return;
-        string? address = await DisplayPromptAsync("Add Stop", "Enter the additional stop address.", "Continue", "Cancel", placeholder: "Street address, city, state");
-        if (string.IsNullOrWhiteSpace(address)) return;
-        address = address.Trim();
-        if (Settings.AdditionalStops.Any(x => string.Equals(x, address, StringComparison.OrdinalIgnoreCase)))
-        {
-            await DisplayAlert("Duplicate Stop", "This stop has already been added.", "OK");
-            return;
-        }
-        string? mode = await DisplayActionSheet("Stop priority", "Cancel", null, "Urgent (next stop)", "Along route");
-        if (mode != "Urgent (next stop)" && mode != "Along route") return;
-        try
-        {
-            var location = await ResolveAddress(address);
-            // Copy the request so a failed replan cannot change the working lesson.
-            var request = System.Text.Json.JsonSerializer.Deserialize<LessonSettings>(System.Text.Json.JsonSerializer.Serialize(Settings))!;
-            bool active = lessonTimerStarted;
-            if (active)
-            {
-                if (DateTime.Now >= lessonDeadline)
-                {
-                    await DisplayAlert("Lesson ended", "The lesson deadline has passed.", "OK");
-                    return;
-                }
-                // Replanning is from the actual current position and original drop-off.
-                if (await Permissions.RequestAsync<Permissions.LocationWhenInUse>() != PermissionStatus.Granted)
-                    throw new InvalidOperationException("Current location permission is required to replan.");
-                var current = await Geolocation.Default.GetLocationAsync(new GeolocationRequest(GeolocationAccuracy.Medium, TimeSpan.FromSeconds(15)))
-                    ?? throw new InvalidOperationException("Current location unavailable.");
-                request.StartLatitude = current.Latitude;
-                request.StartLongitude = current.Longitude;
-                request.StartAddress = "";
-                request.SameAsStart = false;
-                request.LessonEndTime = new DateTimeOffset(lessonDeadline);
-                request.RouteOptions = 1;
-                // Ask rather than automatically crediting planned practice or assuming stops were visited.
-                bool confirm = await DisplayAlert("Update lesson progress", "Enter total completed practice for each selected skill and confirm which stops are still pending. Park safely before continuing.", "Continue", "Cancel");
-                if (!confirm) return;
-                foreach (var skill in request.SelectedSkills)
-                {
-                    string unit = skill == "Parking" ? "maneuvers" : skill == "Roundabouts" ? "roundabouts" : skill == "OneWays" ? "left turns" : "minutes";
-                    string? value = await DisplayPromptAsync("Completed practice", $"Total completed {skill} ({unit})", "Save", "Cancel", keyboard: Keyboard.Numeric, initialValue: request.CompletedPractice.GetValueOrDefault(skill).ToString(System.Globalization.CultureInfo.CurrentCulture));
-                    if (value == null) return;
-                    if (!double.TryParse(value, out double completed) || !double.IsFinite(completed) || completed < 0 || (unit != "minutes" && completed != Math.Floor(completed)))
-                    {
-                        await DisplayAlert("Invalid practice", "Enter a nonnegative amount (whole numbers for maneuvers).", "OK");
-                        return;
-                    }
-                    request.CompletedPractice[skill] = completed;
-                }
-                if (request.UrgentStop != null && !await DisplayAlert("Previous stop", $"Still need to visit {request.UrgentStop.LocationName}?", "Keep", "Already visited / remove")) request.UrgentStop = null;
-                foreach (var stop in request.AlongRouteStops.ToList())
-                    if (!await DisplayAlert("Previous stop", $"Still need to visit {stop.LocationName}?", "Keep", "Already visited / remove")) request.AlongRouteStops.Remove(stop);
-                foreach (var parking in request.ParkingPracticeStops.ToList())
-                    if (!await DisplayAlert("Parking practice", $"Still need the planned parking stop at {parking.Location.LocationName}?", "Keep", "Already done / remove")) request.ParkingPracticeStops.Remove(parking);
-                request.AdditionalStops = request.AlongRouteStops.Select(x => x.LocationName).ToList();
-                if (request.UrgentStop != null) request.AdditionalStops.Add(request.UrgentStop.LocationName);
-            }
-            var waypoint = new RouteWaypoint { Latitude = location.Latitude, Longitude = location.Longitude, LocationName = address };
-            if (mode == "Urgent (next stop)")
-            {
-                if (request.UrgentStop != null) request.AlongRouteStops.Add(request.UrgentStop);
-                request.UrgentStop = waypoint;
-            }
-            else request.AlongRouteStops.Add(waypoint);
-            request.AdditionalStops.Add(address);
-            if (await LoadRouteAsync(request, active))
-                await DisplayAlert("Stop Added", "The stop has been added and the route updated.", "OK");
-            else
-                await DisplayAlert("Stop Not Added", "Your previous route has been preserved. Try again when routing is available.", "OK");
-        }
-        catch (Exception ex)
-        {
-            await DisplayAlert("Stop Not Added", ex.Message, "OK");
-        }
+        StartNavigationPreview(routes[index]);
     }
 
     private void OnLessonDrawerTapped(
@@ -481,6 +370,7 @@ public partial class MapPage : ContentPage
         if (!confirmed)
             return;
 
+        StopNavigationPreview();
         StopLessonTimer();
 
         string summary = evaluationNotes.Count == 0
@@ -548,6 +438,7 @@ public partial class MapPage : ContentPage
             !expirationNotified)
         {
             expirationNotified = true;
+            StopNavigationPreview();
             StopLessonTimer();
 
             await DisplayAlert(
@@ -569,25 +460,23 @@ public partial class MapPage : ContentPage
 
     protected override void OnDisappearing()
     {
+        StopNavigationPreview();
         StopLessonTimer();
+        lastNavigationLeg = null;
         base.OnDisappearing();
     }
 
     protected override void OnAppearing()
     {
         base.OnAppearing();
-
-        if (lessonTimerStarted &&
-            !expirationNotified &&
-            lessonTimer == null)
-        {
-            lessonTimer = Dispatcher.CreateTimer();
-            lessonTimer.Interval = TimeSpan.FromSeconds(1);
-            lessonTimer.Tick += OnLessonTimerTick;
-            lessonTimer.Start();
-
-            OnLessonTimerTick(this, EventArgs.Empty);
-        }
+        if (!lessonTimerStarted || expirationNotified || lessonTimer != null) return;
+        if (DateTime.Now >= lessonDeadline) { OnLessonTimerTick(this, EventArgs.Empty); return; }
+        if (!navigationArrived && navigationTimer == null)
+            DirectionFollowing.Text = "Navigation paused after leaving screen; replan from current location while parked.";
+        lessonTimer = Dispatcher.CreateTimer();
+        lessonTimer.Interval = TimeSpan.FromSeconds(1);
+        lessonTimer.Tick += OnLessonTimerTick;
+        lessonTimer.Start();
+        OnLessonTimerTick(this, EventArgs.Empty);
     }
-
 }

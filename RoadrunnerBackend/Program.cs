@@ -21,6 +21,10 @@ app.MapPost("/replan", (LessonRequest settings, IHttpClientFactory clients, ICon
     LessonPlannerEndpoint.PlanAsync(settings, clients, config, app.Environment.ContentRootPath, true));
 app.MapPost("/resume", (LessonRequest settings, IHttpClientFactory clients, IConfiguration config) =>
     LessonPlannerEndpoint.PlanAsync(settings, clients, config, app.Environment.ContentRootPath, true));
+app.MapGet("/map", GoogleMapPage.Render);
+app.MapPost("/insert-stop", (StopInsertionRequest input, IHttpClientFactory clients, IConfiguration config) =>
+    StopInsertionEndpoint.EvaluateAsync(input, clients, config, app.Environment.ContentRootPath));
+app.MapPost("/places/search", PlacesSearchEndpoint.SearchAsync);
 app.Run();
 
 public class LessonRequest
@@ -41,6 +45,7 @@ public class LessonRequest
     public List<SkillLocation> AlongRouteStops { get; set; } = new();
     public List<ParkingPracticeStop> ParkingPracticeStops { get; set; } = new();
     public bool FillTime { get; set; }
+    public bool AvoidHighways { get; set; }
     public int RouteOptions { get; set; } = 3;
     public double SafetyBufferMinutes { get; set; } = 5;
 }

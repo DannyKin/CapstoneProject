@@ -7,19 +7,12 @@
     x:Class="Roadrunner.MapPage"
     BackgroundColor="#F7F9F8">
 
-    <Grid>
-
-        <!--FULL SCREEN MAP-->
-        <maps:Map
-            x:Name="FullScreenMap"
-            Grid.RowSpan="2"
-            MapType="Street"
-            IsShowingUser="True" />
-
+    <Grid RowDefinitions="*,Auto">
+        <WebView x:Name="PreviewGoogleMap" Grid.Row="0" Navigated="OnGoogleMapNavigated" />
 
         <!--EVERYTHING BELONGING TO THE PULL UP SHEET-->
         <Grid
-            x:Name="PullUpSheetGrid"
+            x:Name="PullUpSheetGrid" Grid.Row="1"
             VerticalOptions="End"
              IsVisible="True">
 
@@ -105,19 +98,20 @@
                     <!--AVOID HIGHWAYS-->
                     <Grid
                         x:Name="Row1"
-                        IsVisible="False"
+                        IsVisible="True"
                         Grid.Row="2"
                         ColumnDefinitions="*,Auto">
 
                         <Label
                             Grid.Column="0"
-                            Text="Avoid Highways"
+                            Text="Prefer avoiding highways"
                             FontSize="14"
                             TextColor="#253333"
                             VerticalOptions="Center"/>
 
                         <Switch
                             x:Name="AvoidHighwayControl"
+                            Toggled="OnAvoidHighwaysToggled"
                             Grid.Column="1"
                             VerticalOptions="Center"/>
 
@@ -372,12 +366,14 @@
         </Grid>
         <!--ACTIVE NAVIGATION SCREEN-->
 <Grid
-    x:Name="ActiveNavigationPage"
+    x:Name="ActiveNavigationPage" Grid.RowSpan="2" BackgroundColor="#F7F9F8"
+    RowDefinitions="Auto,*,Auto"
     IsVisible="False">
 
     <!--TOP DIRECTIONS DRAWER-->
     <Border
         x:Name="DirectionsDrawer"
+        Grid.Row="0"
         IsVisible="False"
         VerticalOptions="Start"
         BackgroundColor="White"
@@ -395,7 +391,8 @@
 
                 <Label
                     Grid.Column="0"
-                    Text="←"
+                    x:Name="DirectionSymbol"
+                    Text="↑"
                     FontSize="36"
                     TextColor="#174F52"
                     VerticalOptions="Center"/>
@@ -405,12 +402,15 @@
                     Spacing="1">
 
                     <Label
-                        Text="0.4 mi"
-                        FontSize="13"
+                        x:Name="DirectionDistance"
+                        Text="--"
+                        FontSize="26"
+                        FontAttributes="Bold"
                         TextColor="#253333"/>
 
                     <Label
-                        Text="Turn left on 160th St"
+                        x:Name="DirectionInstruction"
+                        Text="Navigation preview"
                         FontFamily="OpenSansSemibold"
                         FontSize="20"
                         TextColor="#174F52"/>
@@ -422,10 +422,11 @@
             <!--NEXT TURN-->
             <Label
                 Grid.Row="1"
-                Text="Then right on Pilot Knob Rd"
+                x:Name="DirectionFollowing"
+                Text="Google Maps • Simulation only"
                 FontSize="13"
                 TextColor="#253333"
-                Margin="50,5,0,0"/>
+                Margin="0,5,0,0"/>
 
             <!--TOP DRAWER HANDLE-->
             <Border
@@ -448,9 +449,20 @@
     </Border>
 
 
+    <Grid Grid.Row="1">
+        <WebView x:Name="ActiveGoogleMap" Navigated="OnGoogleMapNavigated" />
+        <HorizontalStackLayout HorizontalOptions="Center" VerticalOptions="Start" Margin="8" Spacing="8">
+            <Button Text="Recenter" Clicked="OnFollowRoute" FontSize="12" />
+            <Button Text="Whole Route" Clicked="OnWholeRoute" FontSize="12" />
+        </HorizontalStackLayout>
+        <Label x:Name="FullDirectionInstruction" IsVisible="False" />
+    </Grid>
+
     <!--APPROACHING OBJECTIVE-->
     <Border
         x:Name="ApproachingObjective"
+        Grid.Row="1"
+        InputTransparent="True"
         IsVisible="False"
         VerticalOptions="Start"
         HorizontalOptions="Center"
@@ -471,7 +483,8 @@
                 HorizontalTextAlignment="Center"/>
 
             <Label
-                Text="One-Way Streets • 5 min"
+                x:Name="ApproachingObjectiveText"
+                Text="Upcoming practice stop"
                 FontFamily="OpenSansSemibold"
                 FontSize="14"
                 TextColor="#174F52"
@@ -506,6 +519,7 @@
     <!--BOTTOM LESSON DRAWER-->
     <Border
         x:Name="LessonDrawer"
+        Grid.Row="2"
         VerticalOptions="End"
         BackgroundColor="White"
         Stroke="#B8C9C7"
@@ -600,7 +614,7 @@
             <!--CONTROLS SHOWN WHEN DRAWER IS OPEN-->
             <VerticalStackLayout
                 x:Name="LessonDrawerControls"
-                IsVisible="False"
+                IsVisible="True"
                 Spacing="8">
 
                 <Button

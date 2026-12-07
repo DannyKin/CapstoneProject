@@ -6,6 +6,7 @@ public class GoogleRoutesService
 {
     private readonly HttpClient httpClient;
     private readonly string apiKey;
+    private readonly bool avoidHighways;
     // Process-wide rolling window. Google project quota also includes other clients.
     private static readonly object RequestLock = new();
     private static readonly Queue<DateTimeOffset> RecentRequests = new();
@@ -27,10 +28,11 @@ public class GoogleRoutesService
 
     public GoogleRoutesService(
         HttpClient httpClient,
-        string apiKey)
+        string apiKey, bool avoidHighways = false)
     {
         this.httpClient = httpClient;
         this.apiKey = apiKey;
+        this.avoidHighways = avoidHighways;
     }
 
     public async Task<JsonElement> ComputeRouteAsync(
@@ -45,6 +47,7 @@ public class GoogleRoutesService
             intermediates = intermediateWaypoints,
             travelMode = "DRIVE",
             routingPreference = "TRAFFIC_AWARE",
+            routeModifiers = new { avoidHighways },
             polylineQuality = "HIGH_QUALITY"
         };
 
@@ -62,7 +65,8 @@ public class GoogleRoutesService
             "routes.legs.steps.distanceMeters," +
             "routes.legs.steps.staticDuration," +
             "routes.legs.steps.polyline.encodedPolyline," +
-            "routes.legs.steps.navigationInstruction.maneuver");
+            "routes.legs.steps.navigationInstruction.maneuver," +
+            "routes.legs.steps.navigationInstruction.instructions");
 
         request.Content = JsonContent.Create(requestBody);
 

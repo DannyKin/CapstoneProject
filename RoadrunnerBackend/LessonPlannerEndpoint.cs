@@ -34,6 +34,41 @@ public static class LessonPlannerEndpoint
         });
     }
 
+    // Shared summary builder: one interpretation of skill units for full plans and stop insertions.
+    public static PlannedRoute BuildPlannedRoute(LessonRequest settings, SkillCatalog catalog,
+        List<SkillLocation> route, JsonElement response, Dictionary<string,double> practice,
+        double driveSeconds, double parkingMinutes, int parkingCount, string name, string? focus)
+    {
+        string polyline = response.GetProperty("polyline").GetProperty("encodedPolyline").GetString() ?? "";
+        int distance = response.TryGetProperty("distanceMeters", out var d) ? d.GetInt32() : 0;
+        var summary = new PlannedRoute { Name = name, FocusSkill = focus, DistanceMeters = distance,
+            DurationSeconds = (int)Math.Ceiling(driveSeconds), ParkingPracticeMinutes = parkingMinutes,
+            TotalPlannedSeconds = (int)Math.Ceiling(driveSeconds + parkingMinutes * 60),
+            EncodedPolyline = polyline, Waypoints = route.ToList(), NavigationLegs = NavigationPayload.Read(response) };
+        foreach (var skill in settings.SelectedSkills.Distinct())
+        {
+            var req = catalog.Requirements[skill];
+            double completed = settings.CompletedPractice.GetValueOrDefault(skill, 0);
+            bool isParking = skill == "Parking";
+            bool isCount = skill == "Roundabouts" || skill == "OneWays" || isParking;
+            bool measured = !isParking && practice.ContainsKey(skill);
+            double planned = isParking ? parkingCount : practice.GetValueOrDefault(skill, 0);
+            double total = completed + planned;
+            if (!isParking && isCount) summary.SkillCounts[skill] = (int)planned;
+            if (isParking && parkingCount > 0) summary.SkillCounts[skill] = parkingCount;
+            if (!isCount) summary.SkillMinutes[skill] = planned;
+            summary.SkillProgress.Add(new SkillProgressResult { Skill = skill, Unit = req.Unit,
+                IsMeasured = measured, IsPlannedOnly = isParking && parkingCount > 0,
+                Completed = Math.Round(completed, 2), Planned = Math.Round(planned, 2),
+                Minimum = req.Minimum, Target = req.Target,
+                MinimumMet = total >= req.Minimum, TargetMet = total >= req.Target,
+                RemainingMinimum = Math.Round(Math.Max(0, req.Minimum - total), 2),
+                RemainingTarget = Math.Round(Math.Max(0, req.Target - total), 2) });
+        }
+        summary.FreewayDurationSeconds = summary.SkillMinutes.GetValueOrDefault("Freeway", 0) * 60;
+        return summary;
+    }
+
     public static async Task<IResult> PlanAsync(LessonRequest settings, IHttpClientFactory clients,
         IConfiguration config, string contentRoot, bool replan = false)
     {
@@ -45,6 +80,8 @@ public static class LessonPlannerEndpoint
         var skills = settings.SelectedSkills.Distinct().ToList();
         if (skills.Any(s => s == null || !catalog.Requirements.ContainsKey(s)))
             return Results.BadRequest("Unknown driving skill.");
+        if (settings.AvoidHighways && skills.Any(s => s is "Highway" or "Freeway"))
+            return Results.BadRequest("Highway avoidance conflicts with selected Highway or Freeway practice.");
         if (settings.CompletedPractice.Any(x => !catalog.Requirements.ContainsKey(x.Key) ||
             !double.IsFinite(x.Value) || x.Value < 0))
             return Results.BadRequest("Completed practice must contain valid skills and nonnegative values.");
@@ -116,9 +153,10 @@ public static class LessonPlannerEndpoint
         var overpass = clients.CreateClient(); overpass.Timeout = TimeSpan.FromSeconds(10);
         var finder = new SkillFinder(overpass, db);
         var client = clients.CreateClient();
-        var google = new GoogleRoutesService(client, apiKey);
+        var google = new GoogleRoutesService(client, apiKey, settings.AvoidHighways);
         var analyzer = new FreewayAnalysisService(google, finder);
         var warnings = new List<string>();
+        if (settings.AvoidHighways) warnings.Add("Highway avoidance is a preference, not a guarantee; route matrix estimates may include highways.");
         if (skills.Contains("Parking") && settings.ParkingPracticeStops.Count == 0)
             warnings.Add("Parking needs instructor-approved locations and practice time; automatic parking discovery is not available.");
         try
@@ -181,7 +219,6 @@ public static class LessonPlannerEndpoint
                 double driveSeconds;
                 Dictionary<string,double> practice;
                 string polyline;
-                int distance;
                 if (route.Count == 2 && SamePoint(route[0], route[1]))
                 {
                     // A zero-length route is not a meaningful driving alternative.
@@ -203,33 +240,9 @@ public static class LessonPlannerEndpoint
                 practice = roadSkills.Count > 0 ? analyzer.AnalyzePractice(response) : new();
                 polyline = response.GetProperty("polyline").GetProperty("encodedPolyline").GetString() ?? "";
                 if (string.IsNullOrWhiteSpace(polyline)) return;
-                distance = response.TryGetProperty("distanceMeters", out var d) ? d.GetInt32() : 0;
                 if (results.Any(r => r.EncodedPolyline == polyline)) return;
-                var summary = new PlannedRoute { Name = name, FocusSkill = focus, DistanceMeters = distance,
-                    DurationSeconds = (int)Math.Ceiling(driveSeconds), ParkingPracticeMinutes = parkingMinutes,
-                    TotalPlannedSeconds = (int)Math.Ceiling(driveSeconds + parkingMinutes * 60),
-                    EncodedPolyline = polyline, Waypoints = route.ToList() };
-                foreach (var skill in skills)
-                {
-                    var req = catalog.Requirements[skill];
-                    double completed = settings.CompletedPractice.GetValueOrDefault(skill, 0);
-                    bool isParking = skill == "Parking";
-                    bool isCount = skill == "Roundabouts" || skill == "OneWays" || isParking;
-                    bool measured = !isParking && practice.ContainsKey(skill);
-                    double planned = isParking ? parkingCount : practice.GetValueOrDefault(skill, 0);
-                    double total = completed + planned;
-                    if (!isParking && isCount) summary.SkillCounts[skill] = (int)planned;
-                    if (isParking && parkingCount > 0) summary.SkillCounts[skill] = parkingCount;
-                    if (!isCount) summary.SkillMinutes[skill] = planned;
-                    summary.SkillProgress.Add(new SkillProgressResult { Skill = skill, Unit = req.Unit,
-                        IsMeasured = measured, IsPlannedOnly = isParking && parkingCount > 0,
-                        Completed = Math.Round(completed, 2), Planned = Math.Round(planned, 2),
-                        Minimum = req.Minimum, Target = req.Target,
-                        MinimumMet = total >= req.Minimum, TargetMet = total >= req.Target,
-                        RemainingMinimum = Math.Round(Math.Max(0, req.Minimum - total), 2),
-                        RemainingTarget = Math.Round(Math.Max(0, req.Target - total), 2) });
-                }
-                summary.FreewayDurationSeconds = summary.SkillMinutes.GetValueOrDefault("Freeway", 0) * 60;
+                var summary = BuildPlannedRoute(settings, catalog, route, response, practice,
+                    driveSeconds, parkingMinutes, parkingCount, name, focus);
                 results.Add(summary);
             }
             // Share matrix/cache and reserve a portion of the 40 detailed calls for alternative searches.
@@ -369,6 +382,7 @@ public class PlannedRoute
     public double ParkingPracticeMinutes { get; set; }
     public double FreewayDurationSeconds { get; set; }
     public string EncodedPolyline { get; set; } = "";
+    public List<NavigationLegPayload> NavigationLegs { get; set; } = new();
     public List<SkillLocation> Waypoints { get; set; } = new();
     public Dictionary<string,double> SkillMinutes { get; set; } = new();
     public Dictionary<string,int> SkillCounts { get; set; } = new();
