@@ -153,7 +153,7 @@ public class RouteMatrixService
             routeSegments[(origin, destination)] = new RouteSegment
             {
                 TravelMinutes = travelMinutes,
-                FreewayMinutes = 0
+                FreewayMinutes = null
             };
         }
 
