@@ -62,6 +62,22 @@ public static class PlannerSelfTests
         Check(!LessonPlannerEndpoint.MeaningfullyDifferent(optionA, optionB), "surplus roundabouts do not create a meaningful alternative");
         optionB.SkillProgress[1].Planned = 2;
         Check(LessonPlannerEndpoint.MeaningfullyDifferent(optionA, optionB), "additional useful one-way turn distinguishes alternatives");
+        var random = new Random(42);
+        var roads = Enumerable.Range(0, 500).Select(i => {
+            double lat = 44.6 + random.NextDouble() * .1;
+            double lon = -93.3 + random.NextDouble() * .1;
+            return new RoadSegment { Start = new GeoPoint { Latitude = lat, Longitude = lon },
+                End = new GeoPoint { Latitude = lat + .0005, Longitude = lon + .0005 }, RequiresSameDirection = i % 2 == 0 };
+        }).ToList();
+        var grid = new RoadSegmentIndex(roads);
+        Check(roads.All(road => grid.Candidates(road.Start).Contains(road)), "grid retains road at its own start");
+        Check(roads.All(road => {
+            var probe = new RoadSegment { Start = new GeoPoint { Latitude = road.Start.Latitude + .00008, Longitude = road.Start.Longitude }, End = road.End };
+            return roads.Any(r => analyzer.IsRoadMatch(probe, r, false)) == grid.Candidates(probe.Start).Any(r => analyzer.IsRoadMatch(probe, r, false));
+        }), "indexed matching agrees with brute force on seeded probes");
+        var edgeRoad = new RoadSegment { Start = new GeoPoint { Latitude = 44.64999, Longitude = -93.25001 }, End = new GeoPoint { Latitude = 44.6505, Longitude = -93.2495 } };
+        var edgeProbe = new GeoPoint { Latitude = 44.65001, Longitude = -93.24999 };
+        Check(new RoadSegmentIndex(new() { edgeRoad }).Candidates(edgeProbe).Contains(edgeRoad), "grid includes roads across cell boundaries");
         Console.WriteLine($"{passed} local checks passed.");
     }
 }

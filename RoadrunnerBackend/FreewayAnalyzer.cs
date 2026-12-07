@@ -146,8 +146,11 @@ public class FreewayAnalyzer
         double startDistance = DistanceToSegment(
             routeSegment.Start, roadSegment);
 
+        if (startDistance > DistanceToleranceMeters) return false;
+
         double endDistance = DistanceToSegment(
             routeSegment.End, roadSegment);
+        if (endDistance > DistanceToleranceMeters) return false;
 
         double routeBearing = GetBearing(routeSegment);
         double roadBearing = GetBearing(roadSegment);
@@ -182,11 +185,12 @@ public class FreewayAnalyzer
         double totalFreewayMeters = 0;
         double continuousMatchMeters = 0;
 
+        var index = new RoadSegmentIndex(freewaySegments);
         foreach (RoadSegment routeSegment in routeSegments)
         {
             bool isMatch = false;
 
-            foreach (RoadSegment freewaySegment in freewaySegments)
+            foreach (RoadSegment freewaySegment in index.Candidates(routeSegment.Start))
             {
                 if (IsFreewayMatch(routeSegment, freewaySegment))
                 {
@@ -241,6 +245,7 @@ public class FreewayAnalyzer
         double continuousMatchSeconds = 0;
         double continuousMatchMeters = 0;
 
+        var index = new RoadSegmentIndex(freewaySegments);
         foreach (RouteStep step in routeSteps)
         {
             double stepGeometryMeters = 0;
@@ -263,7 +268,7 @@ public class FreewayAnalyzer
 
                 bool isMatch = false;
 
-                foreach (RoadSegment freewaySegment in freewaySegments)
+                foreach (RoadSegment freewaySegment in index.Candidates(routeSegment.Start))
                 {
                     if (IsRoadMatch(routeSegment, freewaySegment, requireSameDirection))
                     {

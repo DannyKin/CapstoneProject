@@ -27,6 +27,7 @@ public class ManeuverAnalyzer
     {
         int count = 0;
         FreewayAnalyzer analyzer = new();
+        var index = new RoadSegmentIndex(oneWaySegments);
 
         foreach (RouteStep step in routeSteps)
         {
@@ -44,7 +45,7 @@ public class ManeuverAnalyzer
 
             RoadSegment firstSegment = step.Segments[0];
 
-            bool matchesOneWay = oneWaySegments.Any(
+            bool matchesOneWay = index.Candidates(firstSegment.Start).Any(
                 road => analyzer.IsRoadMatch(
                     firstSegment, road, true));
 

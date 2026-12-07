@@ -1,3 +1,4 @@
+using System.Diagnostics;
 
 using System.Text.Json;
 
@@ -10,6 +11,10 @@ public class FreewayAnalysisService
     public const int MaximumDetailedRequests = 40;
     // All alternatives share this service and the same matrix segment cache.
     public int RequestCeiling { get; set; } = MaximumDetailedRequests;
+
+    public long GeometryMilliseconds { get; private set; }
+    public long MatchingMilliseconds { get; private set; }
+    public long ProviderMilliseconds { get; private set; }
 
     public int DetailedRequestsUsed { get; private set; } = 0;
 
@@ -79,12 +84,14 @@ public class FreewayAnalysisService
 
         DetailedRequestsUsed++;
 
+        var providerTimer = Stopwatch.StartNew();
         JsonElement route =
             await googleRoutesService.ComputeRouteAsync(
                 BuildWaypoint(origin),
                 BuildWaypoint(destination),
                 new List<object>());
 
+        ProviderMilliseconds += providerTimer.ElapsedMilliseconds;
         segment.SkillPractice = AnalyzePractice(route);
 
         return segment.SkillPractice;
@@ -112,6 +119,7 @@ public class FreewayAnalysisService
 
         var bounds = analyzer.GetRouteBounds(routePoints);
 
+        var timer = Stopwatch.StartNew();
         var skillGeometry = skillFinder.FindSkillGeometry(
             bounds.South,
             bounds.West,
@@ -119,6 +127,8 @@ public class FreewayAnalysisService
             bounds.East,
             durationSkills.Append("OneWays").ToList());
 
+        GeometryMilliseconds += timer.ElapsedMilliseconds;
+        timer.Restart();
         List<RouteStep> routeSteps =
             RouteStepParser.ParseSteps(route);
 
@@ -144,6 +154,7 @@ public class FreewayAnalysisService
         skillMinutes["Roundabouts"] = maneuvers.CountRoundabouts(routeSteps);
         skillMinutes["OneWays"] = maneuvers.CountOneWayLeftTurns(
             routeSteps, skillGeometry["OneWays"]);
+        MatchingMilliseconds += timer.ElapsedMilliseconds;
         return skillMinutes;
     }
 

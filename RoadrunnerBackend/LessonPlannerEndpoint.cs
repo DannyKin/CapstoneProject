@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Net;
@@ -122,6 +123,8 @@ public static class LessonPlannerEndpoint
             warnings.Add("Parking needs instructor-approved locations and practice time; automatic parking discovery is not available.");
         try
         {
+            var totalTimer = Stopwatch.StartNew();
+            var phaseTimer = Stopwatch.StartNew();
             List<SkillLocation> locations = roadSkills.Count == 0 ? new() :
                 await finder.FindSkillLocationsAsync(pickup.longitude, pickup.latitude, roadSkills, (int)Math.Ceiling(available));
             var unique = generator.GroupRoundabouts(locations);
@@ -132,7 +135,10 @@ public static class LessonPlannerEndpoint
             var allLocations = canonical.Concat(filtered).ToList();
             foreach (var skill in roadSkills.Where(s => !filtered.Any(p => p.SkillTypes.Contains(s))))
                 warnings.Add($"No separate candidate for {Label(skill)}; incidental practice may still occur.");
+            long discoveryMs = phaseTimer.ElapsedMilliseconds;
+            phaseTimer.Restart();
             var matrix = await new RouteMatrixService(client, apiKey).GetRouteSegments(allLocations);
+            long matrixMs = phaseTimer.ElapsedMilliseconds;
             foreach (var a in allLocations)
                 foreach (var b in allLocations.Where(b => SamePoint(a, b)))
                     matrix[(a,b)] = new RouteSegment { TravelMinutes = 0, FreewayMinutes = 0, SkillPractice = new() };
@@ -166,6 +172,7 @@ public static class LessonPlannerEndpoint
             var results = new List<PlannedRoute>();
             var attempted = new HashSet<string>();
             int finalRequests = 0;
+            long finalProviderMs = 0;
 
             async Task AddOption(List<SkillLocation> route, string name, string? focus)
             {
@@ -182,8 +189,10 @@ public static class LessonPlannerEndpoint
                 }
                 if (finalRequests >= 5) return;
                 finalRequests++;
+                var finalTimer = Stopwatch.StartNew();
                 response = await google.ComputeRouteAsync(Waypoint(pickup), Waypoint(dropoff),
                     generator.BuildWaypoints(route.Skip(1).Take(route.Count - 2).ToList()));
+                finalProviderMs += finalTimer.ElapsedMilliseconds;
                 if (!double.TryParse(response.GetProperty("duration").GetString()?.TrimEnd('s'),
                     NumberStyles.Float, CultureInfo.InvariantCulture, out driveSeconds) ||
                     !double.IsFinite(driveSeconds) || driveSeconds < 0) return;
@@ -324,12 +333,14 @@ public static class LessonPlannerEndpoint
             warnings.Add("Practice amounts and arrival times are estimates; parking is instructor-planned, not verified. Follow road rules and current conditions.");
             var best = results[0];
             Console.WriteLine($"Candidates: {filtered.Count}; detailed requests: {analyzer.DetailedRequestsUsed}; final requests: {finalRequests}; options: {results.Count}");
+            var timings = new { TotalMs = totalTimer.ElapsedMilliseconds, DiscoveryMs = discoveryMs, MatrixMs = matrixMs, GeometryMs = analyzer.GeometryMilliseconds, MatchingMs = analyzer.MatchingMilliseconds, DetailedProviderMs = analyzer.ProviderMilliseconds, FinalProviderMs = finalProviderMs };
+            Console.WriteLine($"Planning timings: {JsonSerializer.Serialize(timings)}");
             // Keep the original flat fields so the existing MAUI client can still show the recommended route.
             return Results.Ok(new { best.DistanceMeters, best.DurationSeconds, best.FreewayDurationSeconds,
                 best.SkillMinutes, best.SkillCounts, best.SkillProgress, best.EncodedPolyline,
                 best.TotalPlannedSeconds, best.ParkingPracticeMinutes, best.Waypoints,
                 RecommendedRouteId = best.Id, Routes = results, Warnings = warnings,
-                DetailedRequestsUsed = analyzer.DetailedRequestsUsed, FinalRequestsUsed = finalRequests,
+                DetailedRequestsUsed = analyzer.DetailedRequestsUsed, FinalRequestsUsed = finalRequests, Timings = timings,
                 LessonEndTime = settings.LessonEndTime ?? DateTimeOffset.UtcNow.AddMinutes(available), SafetyBufferMinutes = settings.SafetyBufferMinutes });
         }
         catch (HttpRequestException ex)
