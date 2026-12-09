@@ -248,7 +248,8 @@ public static class LessonPlannerEndpoint
             // Share matrix/cache and reserve a portion of the 40 detailed calls for alternative searches.
             analyzer.RequestCeiling = settings.RouteOptions == 1 ? 40 : 20;
             var balanced = await generator.GenerateLessonRouteAsync(pickup, dropoff, filtered, skills, matrix,
-                remaining, drivingBudget, settings.SafetyBufferMinutes, analyzer, required, settings.FillTime, null, firstGap);
+                remaining, drivingBudget,
+                    settings.SafetyBufferMinutes + (settings.FillTime ? 5 : 0), analyzer, required, settings.FillTime, null, firstGap);
             await AddOption(balanced, "Balanced", null);
             var priorityOrder = roadSkills.OrderByDescending(skill =>
             {
@@ -266,7 +267,8 @@ public static class LessonPlannerEndpoint
                 try
                 {
                     var alternative = await generator.GenerateLessonRouteAsync(pickup, dropoff, filtered, skills, matrix,
-                        remaining, drivingBudget, settings.SafetyBufferMinutes, analyzer, required, settings.FillTime, weights, firstGap);
+                        remaining, drivingBudget,
+                    settings.SafetyBufferMinutes + (settings.FillTime ? 5 : 0), analyzer, required, settings.FillTime, weights, firstGap);
                     await AddOption(alternative, Label(focus) + " focus", focus);
                 }
                 catch (HttpRequestException) when (results.Count > 0)
@@ -293,7 +295,8 @@ public static class LessonPlannerEndpoint
                     {
                         var alternatePool = filtered.Where(p => !ReferenceEquals(p, pivot)).ToList();
                         var alternate = await generator.GenerateLessonRouteAsync(pickup, dropoff, alternatePool,
-                            skills, matrix, remaining, drivingBudget, settings.SafetyBufferMinutes,
+                            skills, matrix, remaining, drivingBudget,
+                    settings.SafetyBufferMinutes + (settings.FillTime ? 5 : 0),
                             analyzer, required, settings.FillTime, null, firstGap);
                         await AddOption(alternate, "Different practice area", null);
                     }
